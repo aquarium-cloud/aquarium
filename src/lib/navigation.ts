@@ -11,7 +11,7 @@ import {
 } from '@lucide/svelte'
 import type { Cloud } from './cloud.svelte'
 export type Section = { title: string; path: string; icon: typeof Server; count?: number }
-const icons = { server: Server, database: Database, storage: HardDrive, app: Boxes }
+export const resourceIcons = { server: Server, database: Database, storage: HardDrive, app: Boxes }
 export function sections(app: Cloud): { label: string; items: Section[] }[] {
   return [
     { label: '', items: [{ title: 'Обзор', path: '/', icon: LayoutGrid }] },
@@ -20,7 +20,7 @@ export function sections(app: Cloud): { label: string; items: Section[] }[] {
       items: app.kinds.map((kind) => ({
         title: app.catalog[kind].plural,
         path: '/services/' + kind,
-        icon: icons[kind],
+        icon: resourceIcons[kind],
         count: app.state.resources.filter((r) => r.kind === kind).length,
       })),
     },

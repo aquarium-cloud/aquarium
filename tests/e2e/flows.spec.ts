@@ -126,42 +126,21 @@ test('Фильтры, поиск, проекты, переименование �
   await expect(page.locator('.bell-dot')).toHaveCount(0)
 })
 
-test('Обе темы: нейтральные фоны, однотонная кнопка создания и возврат фокуса', async ({ page }) => {
+test('Меню создания: иконки ресурсов, возврат фокуса и системный контраст', async ({ page }) => {
   await project(page)
   const create = button(page, 'Создать ресурс')
-  const gray = /^rgb\((\d+), \1, \1\)$/
-  for (const theme of ['dark', 'light']) {
-    if (theme === 'light') await button(page, 'Светлая тема').click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-    for (const element of [
-      'body',
-      '.side',
-      '.account-usage',
-      '.resource-table th:first-child',
-      '.create-btn',
-    ]) {
-      await expect(page.locator(element)).toHaveCSS('background-color', gray)
-    }
-    await expect(page.locator('.meter i').first()).toHaveCSS('background-color', gray)
-    await expect(page.locator('.nav-item[aria-current]')).toHaveCSS('color', gray)
-    await expect(page.locator('.brand')).toHaveCSS('color', gray)
-    const dots = await page
-      .locator('.workspace')
-      .evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
-    expect(dots).toContain('/ 0.19')
-    const border = await page
-      .locator('html')
-      .evaluate((el) => getComputedStyle(el).getPropertyValue('--accent-line'))
-    expect(border).toContain('24%')
-    await create.hover()
-    await expect(create).toHaveCSS('background-image', 'none')
-    await expect(create).toHaveCSS('box-shadow', 'none')
-    await create.click()
-    await expect(menu(page, 'Облачный сервер')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(create).toBeFocused()
-    await expect(create).toHaveCSS('outline-style', 'solid')
-  }
+  await create.click()
+  await expect(menu(page, 'Облачный сервер')).toBeVisible()
+  const icons = page.locator('.menu-item .pixel-icon svg')
+  const masks = await icons.evaluateAll((items) => items.map((item) => getComputedStyle(item).maskImage))
+  expect(new Set(masks).size).toBe(4)
+  expect(masks).not.toContain('none')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await expect(icons.first()).toHaveCSS('mask-image', 'none')
+  await expect(icons.first().locator('rect').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(create).toBeFocused()
+  await expect(create).toHaveCSS('outline-style', 'solid')
 })
 
 test('Вход: фон не перехватывает нажатия и реагирует на отключение анимации', async ({ page }) => {
@@ -324,11 +303,9 @@ test('Быстрый поиск: поле закреплено, результа
   }
 })
 
-test('Мобильная навигация, смена темы, история и размер S3', async ({ page }) => {
+test('Мобильная навигация, история и размер S3', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await project(page)
-  await button(page, 'Светлая тема').click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await button(page, 'Переключить меню').click()
   await button(page, 'История событий').click()
   await expect(heading(page, 'История событий')).toBeVisible()

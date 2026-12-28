@@ -29,9 +29,11 @@ pub fn token() -> String {
     OsRng.fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
 }
+
 pub fn digest(value: &str) -> Vec<u8> {
     Sha256::digest(value).to_vec()
 }
+
 pub fn email(value: &str) -> Result<String> {
     let email = value.trim().to_lowercase();
     if email.len() > 254 || email.parse::<lettre::Address>().is_err() {
@@ -39,6 +41,7 @@ pub fn email(value: &str) -> Result<String> {
     }
     Ok(email)
 }
+
 pub fn username(s: &str) -> Result<&str> {
     let name = s.trim();
     if name.is_empty() || name.chars().count() > 60 {
@@ -60,6 +63,7 @@ async fn password_work<T: Send + 'static>(
     .await
     .map_err(|_| internal())?
 }
+
 pub async fn hash(password: String) -> Result<String> {
     if !(8..=128).contains(&password.chars().count()) {
         return Err(bad("Пароль должен содержать от 8 до 128 символов."));
@@ -72,6 +76,7 @@ pub async fn hash(password: String) -> Result<String> {
     })
     .await
 }
+
 async fn verify(password: String, encoded: String) -> Result<()> {
     password_work(move || {
         let parsed = PasswordHash::new(&encoded).map_err(|_| internal())?;
@@ -87,6 +92,7 @@ pub struct Actor {
     pub owner: bool,
     key: Vec<u8>,
 }
+
 impl FromRequestParts<App> for Actor {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
@@ -122,6 +128,7 @@ fn cookie(app: &App, raw: &str, remember: bool) -> [(header::HeaderName, String)
         format!("aquarium={raw}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"),
     )]
 }
+
 #[derive(Deserialize)]
 struct Login {
     email: String,
@@ -129,6 +136,7 @@ struct Login {
     #[serde(rename = "rememberMe")]
     remember: Option<bool>,
 }
+
 async fn login(
     State(app): State<App>,
     Json(c): Json<Login>,
@@ -143,10 +151,12 @@ async fn login(
         Json(json!({"ok":true})),
     ))
 }
+
 async fn logout(State(app): State<App>, actor: Actor) -> Result<impl axum::response::IntoResponse> {
     auth::logout(&app.db, actor.key).await?;
     Ok((cookie(&app, "", false), Json(json!({"ok":true}))))
 }
+
 #[derive(Deserialize)]
 struct Update {
     name: String,
@@ -166,6 +176,7 @@ struct Change {
     current_password: String,
     new_password: String,
 }
+
 async fn change(
     State(app): State<App>,
     actor: Actor,
@@ -182,6 +193,7 @@ async fn change(
 struct Recovery {
     email: String,
 }
+
 async fn request_reset(State(app): State<App>, Json(c): Json<Recovery>) -> Result<Json<Value>> {
     let address = email(&c.email)?;
     if app.mail.delivery() == "disabled" {
@@ -194,16 +206,20 @@ async fn request_reset(State(app): State<App>, Json(c): Json<Recovery>) -> Resul
     }
     Ok(Json(json!({"ok":true})))
 }
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Reset {
     token: String,
     new_password: String,
 }
+
 async fn reset(State(app): State<App>, Json(c): Json<Reset>) -> Result<Json<Value>> {
     let key = digest(&c.token);
     auth::check_reset(&app.db, &key).await?;
+
     let next = hash(c.new_password).await?;
     auth::reset(&app.db, key, next).await?;
+
     Ok(Json(json!({"ok":true})))
 }

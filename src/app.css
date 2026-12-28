@@ -14,38 +14,34 @@
 
 :root {
   color-scheme: dark;
-  --background: #131313;
-  --sidebar: #161616;
-  --card: #1c1c1c;
-  --raised: #232323;
-  --muted: #2d2d2d;
-  --foreground: #f5f5f5;
-  --secondary: #c8c8c8;
-  --muted-foreground: #a3a3a3;
-  --quiet: #9e9e9e;
-  --border: #2f2f2f;
-  --border-strong: #404040;
+  --background: light-dark(#f5f6f7, #101114);
+  --sidebar: light-dark(#fff, #15161a);
+  --card: light-dark(#fff, #1b1d22);
+  --foreground: light-dark(#191b24, #f5f6fb);
+  --raised: color-mix(in srgb, var(--card), var(--foreground) 4%);
+  --muted: color-mix(in srgb, var(--card), var(--foreground) 8%);
+  --secondary: color-mix(in srgb, var(--foreground) 83%, var(--card));
+  --muted-foreground: color-mix(in srgb, var(--foreground) 68%, var(--card));
+  --quiet: var(--muted-foreground);
+  --border: color-mix(in srgb, var(--foreground) 12%, var(--background));
+  --border-strong: color-mix(in srgb, var(--foreground) 21%, var(--background));
   --grid: #ffffff19;
-  --ring: #adadad;
-  --plot-start: #a6a6a6;
-  --plot-line: #d8d8d8;
-  --accent-ink: #ededed;
-  --accent-soft: color-mix(in srgb, var(--plot-line) 9%, transparent);
+  --ring: var(--accent-ink);
+  --plot-line: light-dark(#738d48, #98b578);
+  --plot-start: light-dark(#48838a, #78a7a9);
+  --plot-storage: light-dark(#7d739f, #a59ac7);
+  --plot-app: light-dark(#ac775c, #c59175);
+  --accent-ink: light-dark(#40582c, #c0d8a1);
+  --accent-soft: color-mix(in srgb, var(--plot-line) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--plot-line) 24%, var(--border));
   --wave: url('./assets/chrome-night.webp');
-  --px-highlight: #f7f7f7;
-  --px-top: #dadada;
-  --px-face: #a3a3a3;
-  --px-side: #636363;
-  --px-shade: #383838;
-  --px-led: var(--px-highlight);
-  --px-tape: #ededed;
-  --danger: #ff8e90;
-  --active: #9acbb7;
-  --primary-bg: #f5f5f5;
-  --primary-fg: #171717;
+  --danger: light-dark(#ac2037, #ff8e90);
+  --active: light-dark(#326756, #93c4af);
+  --primary-bg: light-dark(#bed68a, #afc980);
+  --primary-fg: #202a15;
   --hover: #ffffff08;
-  --panel-head: #1e1e1e;
-  --field-bg: #161616;
+  --panel-head: var(--card);
+  --field-bg: var(--background);
   --shadow: 0 16px 54px #0005, 0 3px 8px #0002;
   --radius: 18px;
   --gutter: clamp(28px, 3.55vw, 66px);
@@ -53,36 +49,13 @@
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --background: #fff;
-  --sidebar: #fafafa;
-  --card: #f7f7f7;
-  --raised: #fff;
-  --muted: #eee;
-  --foreground: #181818;
-  --secondary: #444;
-  --muted-foreground: #616161;
-  --quiet: #656565;
-  --border: #e6e6e6;
-  --border-strong: #d8d8d8;
+  --raised: var(--card);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 77%, var(--card));
   --grid: #00000014;
-  --ring: #545454;
-  --plot-start: #717171;
-  --plot-line: #505050;
-  --accent-ink: #242424;
   --wave: url('./assets/chrome-day.webp');
-  --px-top: #cdcdcd;
-  --px-face: #949494;
-  --danger: #c63941;
-  --active: #4a7463;
-  --primary-bg: #191919;
-  --primary-fg: #fff;
   --hover: #00000007;
-  --panel-head: #f6f6f6;
-  --field-bg: #fff;
+  --panel-head: color-mix(in srgb, var(--foreground) 4%, var(--card));
   --shadow: 0 16px 54px #0000001a, 0 3px 8px #00000008;
-}
-:root {
-  --accent-line: color-mix(in srgb, var(--plot-line) 24%, var(--border));
 }
 body {
   margin: 0;
@@ -126,6 +99,14 @@ strong {
 svg.lucide {
   flex-shrink: 0;
   stroke-width: 1.75;
+}
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+  --dot-light: var(--accent-ink);
+}
+.nav-item:not([aria-current]):not(:hover) svg {
+  --dot-light: color-mix(in srgb, var(--tone, var(--secondary)) 68%, var(--foreground));
 }
 button,
 select,
@@ -507,7 +488,7 @@ button:disabled {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: color-mix(in srgb, var(--sidebar), var(--foreground) 6%);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
@@ -562,8 +543,8 @@ button:disabled {
 .avatar {
   width: 35px;
   height: 35px;
-  background: var(--muted);
-  color: var(--foreground);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -690,6 +671,13 @@ kbd {
 
 /* A grain layer stays still as the light moves underneath it. */
 .wave {
+  background: linear-gradient(
+    125deg,
+    light-dark(#567d61, #93b695),
+    light-dark(#aa7085, #c696a5) 55%,
+    light-dark(#848c54, #b5ba86)
+  );
+  opacity: 0.55;
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -706,6 +694,8 @@ kbd {
 }
 .wave::before {
   background: var(--wave) center / 100% 100% no-repeat;
+  mix-blend-mode: luminosity;
+  opacity: 0.64;
 }
 .wave::after {
   background-image: url('./assets/grain.png');
@@ -784,7 +774,7 @@ kbd {
 .meter i {
   display: block;
   height: 100%;
-  background: var(--foreground);
+  background: var(--tone);
 }
 .order .meters {
   grid-template-columns: 1fr;
@@ -844,6 +834,26 @@ kbd {
 .pending {
   margin-top: 32px;
 }
+[data-kind='server'],
+.lucide-server,
+.meters > div:first-child {
+  --tone: var(--plot-line);
+}
+[data-kind='database'],
+.lucide-database,
+.meters > div:nth-child(2) {
+  --tone: var(--plot-start);
+}
+[data-kind='storage'],
+.lucide-hard-drive,
+.meters > div:nth-child(3) {
+  --tone: var(--plot-storage);
+}
+[data-kind='app'],
+.lucide-boxes,
+.meters > div:nth-child(4) {
+  --tone: var(--plot-app);
+}
 /* Four halftones in one mask, in the same order as the service picker. */
 .mesh {
   position: relative;
@@ -868,7 +878,7 @@ kbd {
   z-index: -1;
   width: min(250px, 56%);
   height: min(112px, 100%);
-  background: linear-gradient(110deg, var(--plot-start), var(--plot-line));
+  background: linear-gradient(110deg, var(--plot-start), var(--tone, var(--plot-line)));
   mask: url('./assets/mesh.png') 0 var(--mesh-y, 0%) / 100% 400%;
   opacity: 0.45;
 }
@@ -923,12 +933,12 @@ kbd {
   font-size: 19px;
   margin-bottom: 6px;
 }
-.service-picker .lucide {
+.service-picker a > .lucide {
   margin-left: auto;
   color: var(--secondary);
   transition: translate 0.18s ease;
 }
-.service-picker a:hover .lucide {
+.service-picker a:hover > .lucide {
   translate: 3px 0;
 }
 /* Resource and activity tables */
@@ -1057,15 +1067,21 @@ tbody tr:hover {
   height: 32px;
   color: var(--secondary);
 }
+.pixel-icon {
+  --ink: color-mix(in srgb, var(--tone) 68%, var(--foreground));
+  --dot-light: linear-gradient(
+    135deg,
+    var(--ink) 4%,
+    color-mix(in srgb, var(--ink) 78%, transparent) 52%,
+    var(--ink) 84%
+  );
+}
 .pixel-icon svg {
   width: 100%;
   height: 100%;
 }
-.pixel-icon[data-running='true'] {
-  --px-led: var(--active);
-}
 .pixel-icon[data-running='false'] {
-  --px-led: var(--px-shade);
+  --ink: var(--muted-foreground);
   opacity: 0.72;
 }
 .history-table .service-icon {
@@ -1093,12 +1109,13 @@ tbody tr:hover {
   background: currentColor;
 }
 .status.on {
-  color: var(--accent-ink);
-  background: var(--accent-soft);
+  --status-bg: color-mix(in srgb, var(--active) 10%, transparent);
+  color: var(--active);
+  background: var(--status-bg);
 }
 .status.on i {
   background: var(--active);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--status-bg);
 }
 .copy {
   max-width: 100%;
@@ -1605,8 +1622,8 @@ input::placeholder {
 }
 .kind-picker button[aria-pressed='true'],
 .plan:has(input:checked) {
-  background: var(--muted);
-  border-color: color-mix(in srgb, var(--plot-line) 75%, var(--border-strong));
+  background: var(--accent-soft);
+  border-color: var(--plot-line);
   color: var(--foreground);
 }
 .plan {
@@ -1704,6 +1721,7 @@ input:is([type='checkbox'], [type='radio']) {
 
 /* Account */
 .auth-page {
+  background: light-dark(#fffefb, #161a17);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -1789,9 +1807,6 @@ input:is([type='checkbox'], [type='radio']) {
 }
 .auth-footer .back {
   margin: 0;
-}
-[data-theme='light'] .auth-page {
-  background: var(--card);
 }
 [data-theme='light'] .auth-body {
   --field-bg: var(--card);
