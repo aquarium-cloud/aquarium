@@ -1,4 +1,5 @@
 use super::*;
+use aquarium_core::{DAY, limits};
 use axum::body::{Body, to_bytes};
 use serde_json::Value;
 use tower::ServiceExt;
@@ -97,18 +98,6 @@ async fn quota_rollback_and_isolation() {
     .await;
     assert_eq!(state["usage"]["disk"], 0);
     assert_eq!(state["events"][0]["title"], "Ресурс удалён");
-}
-
-#[test]
-fn validate_fractional_ram_and_maxima() {
-    let mut limits = limits::INITIAL;
-    limits.ram = 0.5;
-    assert!(limits.validate().is_ok());
-    limits.ram = 0.1;
-    assert!(limits.validate().is_err());
-    limits.ram = 0.;
-    limits.count = limits::MAX.count + 1;
-    assert!(limits.validate().is_err());
 }
 
 #[tokio::test]

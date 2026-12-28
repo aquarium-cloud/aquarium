@@ -6,11 +6,11 @@ backend:
   script:
     - rustup component add clippy rustfmt
     - cargo fmt --all --check
-    - cargo clippy --locked --all-targets -- -D warnings
-    - cargo test --locked
+    - cargo clippy --locked --workspace --all-targets -- -D warnings
+    - cargo test --locked --workspace
     - cargo build --locked --release
     - target/release/aquarium types > /tmp/api.ts
-    - diff -u frontend/src/lib/generated/api.ts /tmp/api.ts
+    - diff -u src/lib/generated/api.ts /tmp/api.ts
   artifacts:
     paths: [target/release/aquarium]
     expire_in: 1 day
@@ -19,21 +19,19 @@ frontend:
   stage: verify
   image: oven/bun:1.4.5
   script:
-    - cd frontend
     - bun install --frozen-lockfile
     - bun run check
     - bun run lint
     - bun run test
     - bun run build
   artifacts:
-    paths: [frontend/build]
+    paths: [build]
     expire_in: 1 day
 
 browser:
   stage: e2e
   image: oven/bun:1.4.5
   script:
-    - cd frontend
     - bun install --frozen-lockfile
     - bun run browser:install --with-deps --only-shell
     - bun run test:e2e

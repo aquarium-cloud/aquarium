@@ -12,6 +12,8 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 name = "aquarium"
 version = "0.1.0"
 dependencies = [
+ "aquarium-core",
+ "aquarium-db",
  "argon2",
  "axum",
  "base64 0.22.1",
@@ -27,8 +29,23 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "aquarium-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
  "ts-rs",
  "uuid",
+]
+
+[[package]]
+name = "aquarium-db"
+version = "0.1.0"
+dependencies = [
+ "aquarium-core",
+ "sqlx",
 ]
 
 [[package]]

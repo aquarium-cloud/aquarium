@@ -1,5 +1,5 @@
 import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
-import type { Kind, Workspace } from '../src/lib/generated/api'
+import type { Kind, Workspace } from '../../src/lib/generated/api'
 
 export const origin = 'http://127.0.0.1:3457'
 export const headers = { Origin: origin }

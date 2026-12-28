@@ -1,13 +1,13 @@
 mod access;
 mod auth;
 mod error;
-mod limits;
 mod mail;
-mod model;
 mod projects;
 #[cfg(test)]
 mod tests;
 
+use aquarium_core::{id, model, now};
+use aquarium_db::{SqlitePool, connect};
 use axum::{
     Json, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Request, State},
@@ -17,33 +17,18 @@ use axum::{
     routing::get,
 };
 use serde_json::json;
-use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
-};
 use std::{
     collections::HashMap,
     env,
     net::{IpAddr, SocketAddr},
     path::PathBuf,
     sync::{Arc, Mutex},
-    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tower_http::{
     services::{ServeDir, ServeFile},
     set_header::SetResponseHeaderLayer,
 };
 
-const DAY: i64 = 86_400_000;
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_millis() as i64
-}
-fn id() -> String {
-    uuid::Uuid::new_v4().to_string()
-}
 type Failure = Box<dyn std::error::Error>;
 type App = Arc<StateData>;
 struct StateData {
@@ -54,27 +39,6 @@ struct StateData {
     dummy: String,
     proxy: Option<IpAddr>,
     attempts: Mutex<HashMap<IpAddr, (i64, u32)>>,
-}
-async fn connect(path: &str) -> Result<SqlitePool, Failure> {
-    let options = SqliteConnectOptions::new()
-        .filename(path)
-        .create_if_missing(true)
-        .journal_mode(SqliteJournalMode::Wal)
-        .foreign_keys(true)
-        .busy_timeout(Duration::from_secs(5));
-    let pool = SqlitePoolOptions::new()
-        .max_connections(if path == ":memory:" { 1 } else { 5 })
-        .connect_with(options)
-        .await?;
-    if sqlx::query("SELECT 1 FROM sqlite_master WHERE name='__drizzle_migrations' OR name='user'")
-        .fetch_optional(&pool)
-        .await?
-        .is_some()
-    {
-        return Err("Legacy database detected. Use a new DATABASE_PATH.".into());
-    }
-    sqlx::migrate!().run(&pool).await?;
-    Ok(pool)
 }
 
 async fn guard(State(app): State<App>, req: Request, next: Next) -> Response {
@@ -147,9 +111,7 @@ fn router(app: App) -> Router {
         ));
     Router::new()
         .nest("/api", api)
-        .fallback_service(
-            ServeDir::new("frontend/build").fallback(ServeFile::new("frontend/build/index.html")),
-        )
+        .fallback_service(ServeDir::new("build").fallback(ServeFile::new("build/index.html")))
         .layer(SetResponseHeaderLayer::overriding(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),

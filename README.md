@@ -35,7 +35,7 @@ make build
 make run
 ```
 
-Запускайте из корня репозитория. Один процесс `target/release/aquarium` обслуживает `/api` и `frontend/build` на [localhost:8080](http://localhost:8080). Для первого запуска сборки с чистой базой выполните `target/release/aquarium owner`. Если используется `.env`, проверьте, что `APP_URL` соответствует адресу в браузере.
+Запускайте из корня репозитория. Один процесс `target/release/aquarium` обслуживает `/api` и `build/` на [localhost:8080](http://localhost:8080). Для первого запуска сборки с чистой базой выполните `target/release/aquarium owner`. Если используется `.env`, проверьте, что `APP_URL` соответствует адресу в браузере.
 
 ### Docker Compose
 
@@ -68,21 +68,25 @@ docker compose exec aquarium cat data/owner-link.txt
 
 ## Устройство репозитория
 
-- [`backend`](backend/) — Rust 2024, Axum, Tokio, SQLx. `auth` отвечает за сессии и пароли, `access` — за приглашения и участников, `projects` — за проекты, ресурсы и события, `limits` — за каталог и квоты. Миграции применяются при запуске.
-- [`frontend`](frontend/) — Svelte 5, SvelteKit, TypeScript, Tailwind CSS, Bits UI. Интерфейс собирается через `adapter-static` в SPA. JavaScript на сервере в production не нужен.
-- [`frontend/src/lib/generated/api.ts`](frontend/src/lib/generated/api.ts) — типы из Rust через `ts-rs`. После изменения моделей выполните `make types`. Тарифы и лимиты доступны через `/api/catalog`.
-- [`frontend/tests`](frontend/tests/) — Playwright, axe и модульные тесты. Сквозные тесты используют отдельный каталог `data/e2e-…`, поднимают release-сборку на `127.0.0.1:3457` и создают тестового владельца.
+Cargo workspace и SvelteKit используют общий корень. `cargo run` запускает `aquarium`, `cargo test --workspace` проверяет все крейты.
+
+- [`crates/aquarium`](crates/aquarium/) — запуск и конфигурация, HTTP API на Axum, авторизация, права доступа и почта.
+- [`crates/aquarium-core`](crates/aquarium-core/) — модели, команды, каталог и расчёт квот. Не зависит от Axum и SQLx.
+- [`crates/aquarium-db`](crates/aquarium-db/) — подключение к SQLite через SQLx, запросы и транзакции. [Миграции](crates/aquarium-db/migrations/) применяются при запуске.
+- [`src`](src/) и [`static`](static/) — Svelte 5, SvelteKit, TypeScript, Tailwind CSS, Bits UI. Интерфейс собирается через `adapter-static` в SPA. JavaScript на сервере в production не нужен.
+- [`src/lib/generated/api.ts`](src/lib/generated/api.ts) — типы из Rust через `ts-rs`. После изменения моделей выполните `make types`. Тарифы и лимиты доступны через `/api/catalog`.
+- [`tests/unit`](tests/unit/) — модульные тесты Bun. [`tests/e2e`](tests/e2e/) — Playwright и axe. Сквозные тесты используют отдельный каталог `data/e2e-…`, поднимают release-сборку на `127.0.0.1:3457` и создают тестового владельца.
 
 | Команда | Действие |
 |---|---|
 | `make check` | Сверка типов API, Cargo и `svelte-check` |
 | `make fmt` / `make lint` | Форматирование / проверка Rust и интерфейса |
 | `make test` | Тесты Rust и Bun |
-| `bun run --cwd frontend browser:install --only-shell` | Установка Chromium для первого запуска Playwright |
+| `bun run browser:install --only-shell` | Установка Chromium для первого запуска Playwright |
 | `make e2e` | Сборка и сквозные проверки, включая доступность |
 
 [GitLab CI](.gitlab-ci.yml) проверяет обе части, запускает браузерные тесты и собирает образ. Для последнего этапа нужен runner с Docker-in-Docker и общим каталогом TLS-сертификатов `/certs/client`. Публикация и деплой не выполняются.
 
 ## Оформление
 
-Исходный дизайн LuL Host перенесён на Svelte. Боковое меню адаптировано по [BeUI](https://beui.dev/) ([лицензия](frontend/LICENSE-BeUI)). В основе рисунка фона и эффектов — [Mint Chrome Ribbons](https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85), [Waves Shader](https://21st.dev/community/shaders/waves-shader-ace62ee8-adc2-4e55-b53c-0df98b8c50e5), [Gradient Wave](https://21st.dev/@designali-in/components/gradient-wave), [Grid Pattern](https://21st.dev/@dillionverma/components/grid-pattern), [Pixel Trail](https://21st.dev/@danielpetho/components/pixel-trail) и [Dither Card](https://21st.dev/@ham7a311/components/dither-card). Значок проекта вдохновлён [Agent Avatar](https://21st.dev/@educalvolpz/components/agent-avatar).
+Исходный дизайн LuL Host перенесён на Svelte. Боковое меню адаптировано по [BeUI](https://beui.dev/) ([лицензия](LICENSE-BeUI)). В основе рисунка фона и эффектов — [Mint Chrome Ribbons](https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85), [Waves Shader](https://21st.dev/community/shaders/waves-shader-ace62ee8-adc2-4e55-b53c-0df98b8c50e5), [Gradient Wave](https://21st.dev/@designali-in/components/gradient-wave), [Grid Pattern](https://21st.dev/@dillionverma/components/grid-pattern), [Pixel Trail](https://21st.dev/@danielpetho/components/pixel-trail) и [Dither Card](https://21st.dev/@ham7a311/components/dither-card). Значок проекта вдохновлён [Agent Avatar](https://21st.dev/@educalvolpz/components/agent-avatar).

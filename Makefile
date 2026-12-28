@@ -1,17 +1,17 @@
 .PHONY: setup dev build run owner check fmt lint test e2e types check-types
 
 setup:
-	bun install --cwd frontend --frozen-lockfile
+	bun install --frozen-lockfile
 	cargo fetch --locked
 
 dev:
 	cargo build --locked
 	@APP_URL=http://localhost:5173 BIND_ADDR=127.0.0.1:8080 target/debug/aquarium & pid=$$!; \
 	trap 'kill $$pid 2>/dev/null || true' EXIT; \
-	bun run --cwd frontend dev
+	bun run dev
 
 build:
-	bun run --cwd frontend build
+	bun run build
 	cargo build --locked --release
 
 run:
@@ -21,29 +21,29 @@ owner:
 	cargo run --locked --quiet -- owner
 
 check: check-types
-	cargo check --locked --all-targets
-	bun run --cwd frontend check
+	cargo check --locked --workspace --all-targets
+	bun run check
 
 fmt:
 	cargo fmt --all
-	bun run --cwd frontend fmt
+	bun run fmt
 
 lint:
 	cargo fmt --all --check
-	cargo clippy --locked --all-targets -- -D warnings
-	bun run --cwd frontend lint
+	cargo clippy --locked --workspace --all-targets -- -D warnings
+	bun run lint
 
 test:
-	cargo test --locked
-	bun run --cwd frontend test
+	cargo test --locked --workspace
+	bun run test
 
 e2e: build
-	bun run --cwd frontend test:e2e
+	bun run test:e2e
 
 types:
 	@mkdir -p target
 	cargo run --locked --quiet -- types > target/api.ts
-	mv target/api.ts frontend/src/lib/generated/api.ts
+	mv target/api.ts src/lib/generated/api.ts
 
 check-types:
-	cargo run --locked --quiet -- types | diff -u frontend/src/lib/generated/api.ts -
+	cargo run --locked --quiet -- types | diff -u src/lib/generated/api.ts -

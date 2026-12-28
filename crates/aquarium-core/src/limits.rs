@@ -1,6 +1,4 @@
-use crate::error::*;
 use serde::{Deserialize, Serialize};
-use sqlx::SqliteConnection;
 use ts_rs::TS;
 
 #[derive(Clone, Copy, Default, Debug, Serialize, Deserialize, TS)]
@@ -25,9 +23,9 @@ pub const INITIAL: Limits = Limits {
 };
 
 impl Limits {
-    pub fn validate(self) -> Result<()> {
+    pub fn validate(self) -> Result<(), &'static str> {
         if self.ram < 0. || (self.ram * 2.).fract() != 0. || self.excess(MAX).is_some() {
-            return Err(bad("Проверьте лимиты. Память указывается с шагом 0,5 ГБ."));
+            return Err("Проверьте лимиты. Память указывается с шагом 0,5 ГБ.");
         }
         Ok(())
     }
@@ -49,14 +47,32 @@ impl Limits {
     }
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, sqlx::Type, TS)]
+#[derive(Clone, Copy, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[sqlx(rename_all = "lowercase")]
 pub enum Kind {
     Server,
     Database,
     Storage,
     App,
+}
+
+impl std::fmt::Display for Kind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Server => "server",
+            Self::Database => "database",
+            Self::Storage => "storage",
+            Self::App => "app",
+        })
+    }
+}
+
+impl std::str::FromStr for Kind {
+    type Err = serde::de::value::Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::deserialize(serde::de::value::StrDeserializer::new(s))
+    }
 }
 
 #[derive(Serialize, TS)]
@@ -155,21 +171,15 @@ impl Kind {
         });
         &SERVICES[self as usize]
     }
-    pub fn plan(self, index: i32) -> Result<&'static Plan> {
+    pub fn plan(self, index: i32) -> Result<&'static Plan, &'static str> {
         self.service()
             .plans
             .get(index as usize)
-            .ok_or_else(|| bad("Проверьте конфигурацию ресурса."))
+            .ok_or("Проверьте конфигурацию ресурса.")
     }
 }
 
-pub async fn usage(db: &mut SqliteConnection, id: &str) -> Result<Limits> {
-    let rows = sqlx::query_as::<_, (Kind, i32)>(
-        "SELECT kind,plan FROM resources JOIN projects ON project_id=projects.id WHERE owner=?",
-    )
-    .bind(id)
-    .fetch_all(db)
-    .await?;
+pub fn usage(rows: impl IntoIterator<Item = (Kind, i32)>) -> Result<Limits, &'static str> {
     let mut sum = Limits::default();
     for (kind, plan) in rows {
         let v = kind.plan(plan)?.capacity;
@@ -179,4 +189,32 @@ pub async fn usage(db: &mut SqliteConnection, id: &str) -> Result<Limits> {
         sum.count += 1;
     }
     Ok(sum)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_fractional_ram_and_maxima() {
+        let mut limits = INITIAL;
+        limits.ram = 0.5;
+        assert!(limits.validate().is_ok());
+        limits.ram = 0.1;
+        assert!(limits.validate().is_err());
+        limits.ram = 0.;
+        limits.count = MAX.count + 1;
+        assert!(limits.validate().is_err());
+    }
+
+    #[test]
+    fn usage_includes_all_resource_kinds() {
+        let kinds = [Kind::Server, Kind::Database, Kind::Storage, Kind::App];
+        let total = usage(kinds.map(|kind| (kind.to_string().parse().unwrap(), 0))).unwrap();
+        assert_eq!(
+            (total.cpu, total.ram, total.disk, total.count),
+            (3, 3.5, 90, 4)
+        );
+        assert!(usage([(Kind::App, -1)]).is_err());
+    }
 }

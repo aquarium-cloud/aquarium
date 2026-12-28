@@ -19,9 +19,6 @@ pub fn forbidden(msg: &str) -> Error {
 pub fn missing(msg: &str) -> Error {
     Error(StatusCode::NOT_FOUND, msg.into())
 }
-pub fn conflict(msg: &str) -> Error {
-    Error(StatusCode::CONFLICT, msg.into())
-}
 pub fn unauthorized() -> Error {
     Error(StatusCode::UNAUTHORIZED, "Войдите в аккаунт.".into())
 }
@@ -38,10 +35,20 @@ pub fn internal() -> Error {
     )
 }
 
-impl From<sqlx::Error> for Error {
-    fn from(err: sqlx::Error) -> Self {
-        tracing::error!(%err, "SQLite");
-        internal()
+impl From<aquarium_db::Error> for Error {
+    fn from(err: aquarium_db::Error) -> Self {
+        use aquarium_db::Error::*;
+        match err {
+            Invalid(msg) => bad(msg),
+            Forbidden(msg) => forbidden(msg),
+            Missing(msg) => missing(msg),
+            Conflict(msg) => Error(StatusCode::CONFLICT, msg),
+            Unauthorized => unauthorized(),
+            Database(err) => {
+                tracing::error!(%err, "SQLite");
+                internal()
+            }
+        }
     }
 }
 impl IntoResponse for Error {

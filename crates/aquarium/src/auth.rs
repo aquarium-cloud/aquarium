@@ -1,4 +1,5 @@
-use crate::{App, DAY, error::*, mail, now};
+use crate::{App, error::*, mail};
+use aquarium_db::auth;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
 use axum::{
     Json, Router,
@@ -99,8 +100,7 @@ impl FromRequestParts<App> for Actor {
             })
             .ok_or_else(unauthorized)?;
         let key = digest(raw);
-        let (id,owner)=sqlx::query_as("SELECT user_id,owner FROM sessions JOIN users ON user_id=users.id WHERE digest=? AND expires_at>?")
-            .bind(&key).bind(now()).fetch_optional(&app.db).await?.ok_or_else(unauthorized)?;
+        let (id, owner) = auth::session(&app.db, &key).await?;
         Ok(Self { id, owner, key })
     }
 }
@@ -133,34 +133,18 @@ async fn login(
     State(app): State<App>,
     Json(c): Json<Login>,
 ) -> Result<impl axum::response::IntoResponse> {
-    let account =
-        sqlx::query_as::<_, (String, String)>("SELECT id,password FROM users WHERE email=?")
-            .bind(email(&c.email)?)
-            .fetch_optional(&app.db)
-            .await?;
+    let account = auth::account(&app.db, &email(&c.email)?).await?;
     let (uid, encoded) = account.unwrap_or_else(|| (String::new(), app.dummy.clone()));
     verify(c.password, encoded.clone()).await?;
     let raw = token();
-    let mut tx = app.db.begin_with("BEGIN IMMEDIATE").await?;
-    sqlx::query("DELETE FROM sessions WHERE expires_at<=?")
-        .bind(now())
-        .execute(&mut *tx)
-        .await?;
-    if sqlx::query("INSERT INTO sessions(digest,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND password=?")
-        .bind(digest(&raw)).bind(now()+7*DAY).bind(uid).bind(encoded).execute(&mut *tx).await?.rows_affected()!=1 {
-        return Err(unauthorized());
-    }
-    tx.commit().await?;
+    auth::login(&app.db, uid, encoded, digest(&raw)).await?;
     Ok((
         cookie(&app, &raw, c.remember.unwrap_or(true)),
         Json(json!({"ok":true})),
     ))
 }
 async fn logout(State(app): State<App>, actor: Actor) -> Result<impl axum::response::IntoResponse> {
-    sqlx::query("DELETE FROM sessions WHERE digest=?")
-        .bind(actor.key)
-        .execute(&app.db)
-        .await?;
+    auth::logout(&app.db, actor.key).await?;
     Ok((cookie(&app, "", false), Json(json!({"ok":true}))))
 }
 #[derive(Deserialize)]
@@ -172,11 +156,7 @@ async fn update(
     actor: Actor,
     Json(c): Json<Update>,
 ) -> Result<Json<Value>> {
-    sqlx::query("UPDATE users SET name=? WHERE id=?")
-        .bind(username(&c.name)?)
-        .bind(actor.id)
-        .execute(&app.db)
-        .await?;
+    auth::update_name(&app.db, &actor.id, username(&c.name)?).await?;
     Ok(Json(json!({"ok":true})))
 }
 
@@ -191,34 +171,10 @@ async fn change(
     actor: Actor,
     Json(c): Json<Change>,
 ) -> Result<Json<Value>> {
-    let old: String = sqlx::query_scalar("SELECT password FROM users WHERE id=?")
-        .bind(&actor.id)
-        .fetch_one(&app.db)
-        .await?;
+    let old = auth::password(&app.db, &actor.id).await?;
     verify(c.current_password, old.clone()).await?;
     let next = hash(c.new_password).await?;
-    let mut tx = app.db.begin_with("BEGIN IMMEDIATE").await?;
-    if sqlx::query("UPDATE users SET password=? WHERE id=? AND password=?")
-        .bind(next)
-        .bind(&actor.id)
-        .bind(old)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected()
-        != 1
-    {
-        return Err(unauthorized());
-    }
-    sqlx::query("DELETE FROM sessions WHERE user_id=? AND digest!=?")
-        .bind(&actor.id)
-        .bind(actor.key)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("DELETE FROM password_resets WHERE user_id=?")
-        .bind(actor.id)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
+    auth::change_password(&app.db, &actor.id, actor.key, old, next).await?;
     Ok(Json(json!({"ok":true})))
 }
 
@@ -232,8 +188,7 @@ async fn request_reset(State(app): State<App>, Json(c): Json<Recovery>) -> Resul
         return Err(bad("Восстановление пароля недоступно."));
     }
     let raw = token();
-    let uid=sqlx::query_scalar::<_,String>("INSERT OR REPLACE INTO password_resets(digest,user_id,expires_at) SELECT ?,id,? FROM users WHERE email=? RETURNING user_id")
-        .bind(digest(&raw)).bind(now()+30*60_000).bind(&address).fetch_optional(&app.db).await?;
+    let uid = auth::request_reset(&app.db, &address, digest(&raw)).await?;
     if let Some(uid) = uid {
         mail::send(&app, uid, address, raw).await?;
     }
@@ -247,35 +202,8 @@ struct Reset {
 }
 async fn reset(State(app): State<App>, Json(c): Json<Reset>) -> Result<Json<Value>> {
     let key = digest(&c.token);
-    let invalid = || bad("Ссылка недействительна или уже использована.");
-    if sqlx::query("SELECT 1 FROM password_resets WHERE digest=? AND expires_at>?")
-        .bind(&key)
-        .bind(now())
-        .fetch_optional(&app.db)
-        .await?
-        .is_none()
-    {
-        return Err(invalid());
-    }
+    auth::check_reset(&app.db, &key).await?;
     let next = hash(c.new_password).await?;
-    let mut tx = app.db.begin_with("BEGIN IMMEDIATE").await?;
-    let uid: String = sqlx::query_scalar(
-        "DELETE FROM password_resets WHERE digest=? AND expires_at>? RETURNING user_id",
-    )
-    .bind(key)
-    .bind(now())
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or_else(invalid)?;
-    sqlx::query("UPDATE users SET password=? WHERE id=?")
-        .bind(next)
-        .bind(&uid)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("DELETE FROM sessions WHERE user_id=?")
-        .bind(uid)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
+    auth::reset(&app.db, key, next).await?;
     Ok(Json(json!({"ok":true})))
 }

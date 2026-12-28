@@ -1,22 +1,21 @@
 use crate::limits::*;
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use ts_rs::TS;
 
-#[derive(Serialize, FromRow, TS)]
+#[derive(Serialize, TS)]
 pub struct Profile {
     pub name: String,
     pub email: String,
     pub owner: bool,
 }
 
-#[derive(Serialize, FromRow, Clone, TS)]
+#[derive(Serialize, Clone, TS)]
 pub struct Project {
     pub id: String,
     pub name: String,
 }
 
-#[derive(Serialize, FromRow, TS)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Resource {
     pub id: String,
@@ -28,15 +27,15 @@ pub struct Resource {
     pub running: bool,
     pub created_at: i64,
 }
-#[derive(Serialize, FromRow, TS)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct EventItem {
-    id: i64,
-    resource_id: Option<String>,
-    title: String,
-    description: String,
-    created_at: i64,
-    unread: bool,
+    pub id: i64,
+    pub resource_id: Option<String>,
+    pub title: String,
+    pub description: String,
+    pub created_at: i64,
+    pub unread: bool,
 }
 #[derive(Serialize, TS)]
 pub struct Workspace {
@@ -70,26 +69,22 @@ pub enum Command {
     Delete { id: String },
 }
 
-#[derive(Serialize, FromRow, TS)]
+#[derive(Serialize, TS)]
 pub struct Member {
     pub id: String,
-    #[sqlx(flatten)]
     #[serde(flatten)]
-    profile: Profile,
-    #[sqlx(json)]
-    limits: Limits,
-    #[sqlx(skip)]
+    pub profile: Profile,
+    pub limits: Limits,
     pub usage: Limits,
 }
 
-#[derive(Serialize, FromRow, TS)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Invitation {
-    id: String,
-    email: String,
-    expires_at: i64,
-    #[sqlx(json)]
-    limits: Limits,
+    pub id: String,
+    pub email: String,
+    pub expires_at: i64,
+    pub limits: Limits,
 }
 
 #[derive(Serialize, TS)]

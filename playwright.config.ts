@@ -4,14 +4,13 @@ const baseURL = 'http://127.0.0.1:3457'
 Bun.env.E2E_OWNER_PASSWORD ||= crypto.randomUUID()
 if (!Bun.env.TEST_WORKER_INDEX) Bun.env.E2E_DIR = `data/e2e-${crypto.randomUUID()}`
 export default defineConfig({
-  testDir: 'tests',
+  testDir: 'tests/e2e',
   testMatch: '**/*.spec.ts',
-  globalSetup: './tests/setup.ts',
+  globalSetup: './tests/e2e/setup.ts',
   workers: 1,
   use: { baseURL, locale: 'ru-RU', screenshot: 'only-on-failure' },
   reporter: 'list',
   webServer: {
-    cwd: '..',
     command: 'target/release/aquarium owner && target/release/aquarium',
     url: `${baseURL}/api/recovery`,
     env: {

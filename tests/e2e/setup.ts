@@ -7,7 +7,7 @@ export default async function setup() {
   if (!/^data\/e2e-[\da-f-]{36}$/.test(dir)) throw new Error('Invalid test directory')
   const api = await request.newContext()
   try {
-    const url = new URL(await Bun.file(`../${dir}/owner-link.txt`).text())
+    const url = new URL(await Bun.file(`${dir}/owner-link.txt`).text())
     await post(api, 'register', {
       email: 'owner@example.com',
       name: 'Владелец',
@@ -17,5 +17,5 @@ export default async function setup() {
   } finally {
     await api.dispose()
   }
-  return async () => rm(`../${dir}`, { recursive: true, force: true })
+  return async () => rm(dir, { recursive: true, force: true })
 }

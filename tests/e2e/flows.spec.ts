@@ -443,7 +443,7 @@ test('Сброс пароля: локальное письмо, завершен
 }) => {
   const email = 'recovery@example.com'
   const id = await join(request, email)
-  const file = Bun.file(`../${Bun.env.E2E_DIR}/mail/${id}.txt`)
+  const file = Bun.file(`${Bun.env.E2E_DIR}/mail/${id}.txt`)
   try {
     expect((await request.get('/api/workspace')).status()).toBe(200)
     await page.goto('/login')
