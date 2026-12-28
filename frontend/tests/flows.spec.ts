@@ -1,7 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { backendDir } from '../scripts/backend'
 import { invitation, join, owner, project } from './accounts'
-import { defaults } from '../shared/cloud'
 
 const errors: string[] = []
 test.beforeEach(({ page }) => {
@@ -62,7 +60,7 @@ test('Регистрация по коду → лимиты → ресурс →
   const download = page.waitForEvent('download')
   await button(page, 'Скачать CSV').click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('lul-host-activity.csv')
+  expect(file.suggestedFilename()).toBe('aquasphere-activity.csv')
   const csv = await Bun.file(await file.path()).text()
   expect(csv).toContain('"Ресурс создан";"qa-server"')
   expect(csv).not.toContain('₽')
@@ -264,7 +262,7 @@ test('Боковое меню: подсветка движется между р
   }
   await expect(nav.locator('[aria-current]')).toContainText('Базы данных')
   await expect.poll(alignment).toBeLessThan(1)
-  const logo = page.getByRole('link', { name: 'LuL Host' })
+  const logo = page.getByRole('link', { name: 'Aquasphere' })
   const logoRatio = () => logo.evaluate((el: HTMLAnchorElement) => el.offsetWidth / el.offsetHeight)
   expect(await logoRatio()).toBeGreaterThan(3)
   await button(page, 'Переключить меню').click()
@@ -429,7 +427,7 @@ test.describe('Сенсорный экран', () => {
     await expect(heading(page, 'Серверы')).toBeVisible()
     await button(page, 'Переключить меню').tap()
     await expect(page.locator('[data-slot="hover-pill"]')).toHaveCount(0)
-    await page.getByRole('link', { name: 'LuL Host' }).tap()
+    await page.getByRole('link', { name: 'Aquasphere' }).tap()
     await expect(button(page, 'Переключить меню')).toHaveAttribute('aria-expanded', 'false')
     await button(page, 'Переключить меню').tap()
     await page.getByRole('button', { name: /Меню профиля/ }).tap()
@@ -445,7 +443,7 @@ test('Сброс пароля: локальное письмо, завершен
 }) => {
   const email = 'recovery@example.com'
   const id = await join(request, email)
-  const file = Bun.file(`${backendDir}/data/mail/${id}.txt`)
+  const file = Bun.file(`../${Bun.env.E2E_DIR}/mail/${id}.txt`)
   try {
     expect((await request.get('/api/workspace')).status()).toBe(200)
     await page.goto('/login')
@@ -456,7 +454,7 @@ test('Сброс пароля: локальное письмо, завершен
     await button(page, 'Отправить ссылку').click()
     await expect(heading(page, 'Проверьте почту')).toBeVisible()
     const message = await file.text()
-    expect(message).toContain('Тема: Новый пароль для LuL Host')
+    expect(message).toContain('Тема: Новый пароль для Aquasphere')
     const link = message.split('\n').find((line) => line.startsWith(`${baseURL}/reset-password#`))
     expect(link).toBeTruthy()
     await page.goto(link!)
@@ -505,7 +503,7 @@ test('API: независимые сессии, запрет подмены пр
       (
         await request.post('/api/access/invite', {
           headers,
-          data: { email: 'other@example.org', limits: defaults },
+          data: { email: 'other@example.org', limits: { cpu: 4, ram: 8, disk: 100, count: 6 } },
         })
       ).status(),
     ).toBe(403)

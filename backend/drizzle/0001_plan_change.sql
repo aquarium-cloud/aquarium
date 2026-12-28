@@ -1,1 +1,0 @@
-ALTER TABLE `resources` ADD `next_plan` integer;

@@ -1,0 +1,15 @@
+services:
+  aquasphere:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TRUSTED_PROXY_IP:
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+volumes:
+  data:

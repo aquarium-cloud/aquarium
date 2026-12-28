@@ -1,5 +1,5 @@
 import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
-import { catalog, defaults, type Kind, type Workspace } from '../shared/cloud'
+import type { Kind, Workspace } from '../src/lib/generated/api'
 
 export const origin = 'http://127.0.0.1:3457'
 export const headers = { Origin: origin }
@@ -11,13 +11,17 @@ export async function post(api: APIRequestContext, path: string, data: unknown) 
 export async function owner(api: APIRequestContext) {
   return post(api, 'auth/sign-in/email', { email: 'owner@example.com', password: Bun.env.E2E_OWNER_PASSWORD })
 }
+let ownerState: Awaited<ReturnType<APIRequestContext['storageState']>> | undefined
 export async function invitation(email: string) {
-  const api = await request.newContext()
+  const api = await request.newContext({ storageState: ownerState })
   try {
-    await owner(api)
+    if (!ownerState) {
+      await owner(api)
+      ownerState = await api.storageState()
+    }
     const { link } = await post(api, 'access/invite', {
       email,
-      limits: { ...defaults, cpu: 12, ram: 16, disk: 300, count: 10 },
+      limits: { cpu: 12, ram: 16, disk: 300, count: 10 },
     })
     return new URL(link).hash.slice(1)
   } finally {
@@ -35,6 +39,7 @@ export async function project(page: Page) {
   const api = page.request
   await join(api)
   const { project } = await (await api.get(`${origin}/api/workspace`)).json()
+  const { catalog } = await (await api.get(`${origin}/api/catalog`)).json()
   const command = (data: unknown): Promise<Workspace> => post(api, `projects/${project.id}`, data)
   const add = async (kind: Kind, name: string) => {
     const state = await command({

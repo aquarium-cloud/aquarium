@@ -1,0 +1,53 @@
+stages: [verify, e2e, image]
+
+backend:
+  stage: verify
+  image: rust:1.100-bookworm
+  script:
+    - rustup component add clippy rustfmt
+    - cargo fmt --all --check
+    - cargo clippy --locked --all-targets -- -D warnings
+    - cargo test --locked
+    - cargo build --locked --release
+    - target/release/aquasphere types > /tmp/api.ts
+    - diff -u frontend/src/lib/generated/api.ts /tmp/api.ts
+  artifacts:
+    paths: [target/release/aquasphere]
+    expire_in: 1 day
+
+frontend:
+  stage: verify
+  image: oven/bun:1.4.5
+  script:
+    - cd frontend
+    - bun install --frozen-lockfile
+    - bun run check
+    - bun run lint
+    - bun run test
+    - bun run build
+  artifacts:
+    paths: [frontend/build]
+    expire_in: 1 day
+
+browser:
+  stage: e2e
+  image: oven/bun:1.4.5
+  script:
+    - cd frontend
+    - bun install --frozen-lockfile
+    - bun run browser:install --with-deps --only-shell
+    - bun run test:e2e
+
+container:
+  stage: image
+  image: docker:29-cli
+  services: [docker:29-dind]
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  dependencies: []
+  script:
+    - docker build -t "aquasphere:$CI_COMMIT_SHORT_SHA" .
+    - docker run --rm "aquasphere:$CI_COMMIT_SHORT_SHA" owner
