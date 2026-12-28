@@ -169,7 +169,7 @@ async fn main() -> Result<(), Failure> {
         return Ok(());
     }
     if !matches!(cmd.as_deref(), None | Some("owner")) {
-        return Err("Usage: aquasphere [owner|types]".into());
+        return Err("Usage: aquarium [owner|types]".into());
     }
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt::init();
@@ -202,7 +202,7 @@ async fn main() -> Result<(), Failure> {
     }
     dir.recursive(true).create(&data)?;
     let path = env::var("DATABASE_PATH")
-        .unwrap_or_else(|_| data.join("aquasphere.sqlite").to_string_lossy().into());
+        .unwrap_or_else(|_| data.join("aquarium.sqlite").to_string_lossy().into());
     let app = Arc::new(StateData {
         db: connect(&path).await?,
         origin,
@@ -231,7 +231,7 @@ async fn main() -> Result<(), Failure> {
         env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into()),
     )
     .await?;
-    tracing::info!("Aquasphere listening on {}", listener.local_addr()?);
+    tracing::info!("Aquarium listening on {}", listener.local_addr()?);
     axum::serve(
         listener,
         router(app).into_make_service_with_connect_info::<SocketAddr>(),

@@ -72,7 +72,7 @@ async fn quota_rollback_and_isolation() {
         .execute(&app.db)
         .await
         .unwrap();
-    let cookie = "aquasphere=test";
+    let cookie = "aquarium=test";
     let create =
         json!({"type":"create","config":{"kind":"storage","plan":1,"name":"one","option":"S3"}});
     let (status, state) = post(&app, "projects/a", create.clone(), cookie).await;

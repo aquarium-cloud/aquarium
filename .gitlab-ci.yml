@@ -9,10 +9,10 @@ backend:
     - cargo clippy --locked --all-targets -- -D warnings
     - cargo test --locked
     - cargo build --locked --release
-    - target/release/aquasphere types > /tmp/api.ts
+    - target/release/aquarium types > /tmp/api.ts
     - diff -u frontend/src/lib/generated/api.ts /tmp/api.ts
   artifacts:
-    paths: [target/release/aquasphere]
+    paths: [target/release/aquarium]
     expire_in: 1 day
 
 frontend:
@@ -49,5 +49,5 @@ container:
     DOCKER_CERT_PATH: /certs/client
   dependencies: []
   script:
-    - docker build -t "aquasphere:$CI_COMMIT_SHORT_SHA" .
-    - docker run --rm "aquasphere:$CI_COMMIT_SHORT_SHA" owner
+    - docker build -t "aquarium:$CI_COMMIT_SHORT_SHA" .
+    - docker run --rm "aquarium:$CI_COMMIT_SHORT_SHA" owner

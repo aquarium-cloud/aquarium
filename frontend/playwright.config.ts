@@ -12,7 +12,7 @@ export default defineConfig({
   reporter: 'list',
   webServer: {
     cwd: '..',
-    command: 'target/release/aquasphere owner && target/release/aquasphere',
+    command: 'target/release/aquarium owner && target/release/aquarium',
     url: `${baseURL}/api/recovery`,
     env: {
       APP_URL: baseURL,

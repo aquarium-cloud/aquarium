@@ -3,7 +3,7 @@
   let { title, children }: { title: string; children?: Snippet } = $props()
 </script>
 
-<svelte:head><title>{title} · Aquasphere</title></svelte:head>
+<svelte:head><title>{title} · Aquarium</title></svelte:head>
 <div class="page-heading">
   <h1>{title}</h1>
   {@render children?.()}

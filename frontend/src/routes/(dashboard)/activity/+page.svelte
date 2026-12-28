@@ -13,7 +13,7 @@
     a.href = URL.createObjectURL(
       new Blob(['\ufeffДата;Операция;Описание\r\n', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
     )
-    a.download = 'aquasphere-activity.csv'
+    a.download = 'aquarium-activity.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }

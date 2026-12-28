@@ -15,8 +15,8 @@ FROM debian:bookworm-slim
 WORKDIR /app
 RUN install -d -o 10001 -g 10001 -m 700 /app/data
 COPY --from=client /src/frontend/build frontend/build/
-COPY --from=server /src/target/release/aquasphere /usr/local/bin/aquasphere
+COPY --from=server /src/target/release/aquarium /usr/local/bin/aquarium
 ENV BIND_ADDR=0.0.0.0:8080
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["aquasphere"]
+ENTRYPOINT ["aquarium"]

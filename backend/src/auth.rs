@@ -95,7 +95,7 @@ impl FromRequestParts<App> for Actor {
             .and_then(|v| v.to_str().ok())
             .and_then(|s| {
                 s.split(';')
-                    .find_map(|part| part.trim().strip_prefix("aquasphere="))
+                    .find_map(|part| part.trim().strip_prefix("aquarium="))
             })
             .ok_or_else(unauthorized)?;
         let key = digest(raw);
@@ -119,7 +119,7 @@ fn cookie(app: &App, raw: &str, remember: bool) -> [(header::HeaderName, String)
     };
     [(
         header::SET_COOKIE,
-        format!("aquasphere={raw}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"),
+        format!("aquarium={raw}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"),
     )]
 }
 #[derive(Deserialize)]

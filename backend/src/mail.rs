@@ -52,7 +52,7 @@ pub fn private_file(path: &Path, content: &str) -> std::io::Result<()> {
     fs::rename(tmp, path)
 }
 pub async fn send(app: &App, uid: String, to: String, token: String) -> Result<()> {
-    let subject = "Новый пароль для Aquasphere";
+    let subject = "Новый пароль для Aquarium";
     let text = format!(
         "Задайте новый пароль по ссылке в течение 30 минут:\n{}/reset-password#{token}\n\nЕсли вы не запрашивали смену пароля, ничего делать не нужно.",
         app.origin

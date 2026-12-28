@@ -90,7 +90,7 @@
   }
 </script>
 
-<svelte:head><title>{title} · Aquasphere</title></svelte:head>
+<svelte:head><title>{title} · Aquarium</title></svelte:head>
 <main class="auth-page">
   <Wave />
   <div class="auth-body panel mesh">

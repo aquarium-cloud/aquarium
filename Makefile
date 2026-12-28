@@ -6,7 +6,7 @@ setup:
 
 dev:
 	cargo build --locked
-	@APP_URL=http://localhost:5173 BIND_ADDR=127.0.0.1:8080 target/debug/aquasphere & pid=$$!; \
+	@APP_URL=http://localhost:5173 BIND_ADDR=127.0.0.1:8080 target/debug/aquarium & pid=$$!; \
 	trap 'kill $$pid 2>/dev/null || true' EXIT; \
 	bun run --cwd frontend dev
 
@@ -15,7 +15,7 @@ build:
 	cargo build --locked --release
 
 run:
-	target/release/aquasphere
+	target/release/aquarium
 
 owner:
 	cargo run --locked --quiet -- owner

@@ -1,4 +1,4 @@
-# Aquasphere
+# Aquarium
 
 - Из корня: `make setup`, `make dev`. Rust stable, edition 2024. В `frontend/` используйте Bun из `.bun-version`, включая `bun --bun` для CLI. Коммитьте `Cargo.lock` и `frontend/bun.lock`.
 - В production Axum обслуживает `frontend/build` и `/api`. Браузер работает с API своего домена. Секреты, авторизация, почта, проверка прав и лимитов остаются в Rust.
