@@ -17,7 +17,9 @@
     "assets": [
       "src/assets"
     ],
-    "instructions": []
+    "instructions": [
+      "AGENTS.md"
+    ]
   },
   "design": {
     "colorMode": "light",
@@ -83,15 +85,11 @@
         "source": "src/index.css"
       },
       "--accent-ink": {
-        "value": "#136852",
+        "value": "#242424",
         "source": "src/index.css"
       },
       "--accent-soft": {
         "value": "color-mix(in srgb, var(--plot-line) 9%, transparent)",
-        "source": "src/index.css"
-      },
-      "--accent-line": {
-        "value": "color-mix(in srgb, var(--plot-line) 24%, var(--border))",
         "source": "src/index.css"
       },
       "--primary-bg": {
@@ -100,6 +98,10 @@
       },
       "--primary-fg": {
         "value": "#fff",
+        "source": "src/index.css"
+      },
+      "--accent-line": {
+        "value": "color-mix(in srgb, var(--plot-line) 24%, var(--border))",
         "source": "src/index.css"
       },
       "--normal-border": {
@@ -120,6 +122,10 @@
     "spacing": {
       "--gutter": {
         "value": "16px",
+        "source": "src/index.css"
+      },
+      "--workspace-dot": {
+        "value": "color-mix(in srgb, var(--foreground) 19%, transparent)",
         "source": "src/index.css"
       },
       "--nav-gutter": {
@@ -153,7 +159,7 @@
   },
   "constraints": {
     "must": [
-      "Тёмная тема по умолчанию. В обеих темах у базовых серых оттенков равны каналы R, G и B. Мятный цвет акцентирует волну, график, узоры, выделение и индикаторы.",
+      "Тёмная тема по умолчанию. В обеих темах у серых оттенков равны каналы R, G и B. Приглушённый мятный цвет используют только индикаторы работающих ресурсов.",
       "Обеспечивать контраст сумм и подписей при любом размере карточки. Учитывать системное уменьшение движения.",
       "Давать пользователю стоимость и последствия действия до подтверждения."
     ],
@@ -191,7 +197,7 @@
     },
     {
       "id": "expenses",
-      "decision": "Карточка «Расходы» сохраняет зерно на фоне, мятную заливку и пиксельную сетку под линией графика.",
+      "decision": "В карточке «Расходы» под линией графика видна пиксельная сетка на серебристой заливке. Фон сохраняет зернистую текстуру.",
       "source": "https://21st.dev/@sean0205/components/c-chart-13"
     },
     {
@@ -206,7 +212,7 @@
     },
     {
       "id": "wave",
-      "decision": "Серебристые волны с мятными бликами и зерном на карточке баланса и вокруг форм авторизации. На телефонах фон опускается под форму.",
+      "decision": "На карточке баланса и за формами авторизации — монохромные серебристые волны с зерном. На телефонах фон опускается под форму.",
       "source": "https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85"
     },
     {
@@ -230,6 +236,10 @@
       "source": "src/index.css"
     },
     {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
       "fact": "project.stack:react",
       "source": "package.json"
     },
@@ -242,5 +252,5 @@
       "source": "package.json"
     }
   ],
-  "generatedAt": "2026-12-28T01:26:13.371Z"
+  "generatedAt": "2026-12-28T01:37:30.412Z"
 }

@@ -272,8 +272,8 @@ function SummitChart() {
               <defs>
                 <linearGradient id={uid} x2="0" y2="1">
                   <stop stopColor="var(--plot-line)" stopOpacity=".45" />
-                  <stop offset=".6" stopColor="var(--active)" stopOpacity=".18" />
-                  <stop offset="1" stopColor="var(--active)" stopOpacity="0" />
+                  <stop offset=".6" stopColor="var(--plot-start)" stopOpacity=".18" />
+                  <stop offset="1" stopColor="var(--plot-start)" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x2="600">
                   <stop stopColor="var(--plot-start)" />

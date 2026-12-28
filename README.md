@@ -82,7 +82,9 @@ bun run test:e2e
 
 Визуальные ориентиры — [Aeza](https://aeza.net/) и [BeUI](https://beui.dev/). По умолчанию включена тёмная тема. Выбор темы, вид списка и состояние бокового меню сохраняются в браузере.
 
-В обеих темах у базовых оттенков серого равны все три канала RGB. Основные кнопки однотонные: светлые на тёмном фоне и тёмные на светлом. Сетка точек в левом нижнем углу рабочей области плавно исчезает к центру страницы.
+[Логотип LuL Host](src/assets/lul-host.svg) нарисован в SVG, включая буквы. В меню и формах авторизации он принимает цвет текста. В свёрнутом меню и на [значке вкладки](public/mark.svg) остаётся только знак.
+
+В обеих темах у серых оттенков равны все три канала RGB. Логотип, волны, график и выделение в меню монохромные. Приглушённый мятный цвет остался только у индикаторов работающих ресурсов. Основные кнопки однотонные: светлые на тёмном фоне и тёмные на светлом. Сетка точек в левом нижнем углу рабочей области плавно исчезает к центру страницы.
 
 В боковом меню [подсветка с пиксельной волной перемещается между разделами](docs/navigation.webp). В [Shell.tsx](src/components/Shell.tsx) её положение отсчитывается от верхней границы меню, поэтому прокрутка основной страницы не влияет на переход.
 
@@ -90,7 +92,7 @@ bun run test:e2e
 
 ### Волны и пиксельная графика
 
-На карточке баланса и за формами входа, регистрации и восстановления пароля используется [Wave.tsx](src/components/Wave.tsx). Цвета и движение подобраны по трём работам с 21st.dev: [Mint Chrome Ribbons](https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85) от @moonshot — мятные блики, [Waves Shader](https://21st.dev/community/shaders/waves-shader-ace62ee8-adc2-4e55-b53c-0df98b8c50e5) от @vicentguysmail-lab — зерно, [Gradient Wave](https://21st.dev/@designali-in/components/gradient-wave) от @designali-in — форма волн. Для каждой темы подготовлен отдельный WebP, поверх него наложена общая текстура зерна из [src/assets](src/assets).
+На карточке баланса и за формами входа, регистрации и восстановления пароля используется [Wave.tsx](src/components/Wave.tsx). В основе оформления три работы с 21st.dev: [Mint Chrome Ribbons](https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85) от @moonshot — металлические блики, [Waves Shader](https://21st.dev/community/shaders/waves-shader-ace62ee8-adc2-4e55-b53c-0df98b8c50e5) от @vicentguysmail-lab — зерно, [Gradient Wave](https://21st.dev/@designali-in/components/gradient-wave) от @designali-in — форма волн. Для каждой темы подготовлен отдельный монохромный WebP, поверх него наложена общая текстура зерна из [src/assets](src/assets).
 
 Проведите мышью по свободной части карточки. Волна плавно сместится, на сетке подсветятся несколько ячеек. Сетка адаптирована из [Grid Pattern](https://21st.dev/@dillionverma/components/grid-pattern) от Magic UI, реакция на курсор — из [Pixel Trail](https://21st.dev/@danielpetho/components/pixel-trail) от Fancy Components. След использует восемь SVG-ячеек. При касаниях и при включённом в системе уменьшении движения фон остаётся статичным.
 

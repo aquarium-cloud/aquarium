@@ -25,19 +25,9 @@ export function usePageTitle(title: string) {
 }
 
 export function Brand({ onClick }: { onClick?: () => void }) {
-  const gradient = useId()
   return (
-    <Link to="/" className="brand" aria-label={APP_NAME} onClick={onClick}>
-      <svg width="32" height="32" viewBox="0 0 32 32" fill={`url(#${gradient})`} aria-hidden="true">
-        <defs>
-          <linearGradient id={gradient} x2=".35" y2="1">
-            <stop stopColor="var(--foreground)" />
-            <stop offset="1" stopColor="var(--plot-line)" />
-          </linearGradient>
-        </defs>
-        <path d="M14.4 2.2a3.3 3.3 0 0 1 3.2 0L30 8.7a.87.87 0 0 1 0 1.55l-12.4 6.5a3.3 3.3 0 0 1-3.2 0L2 10.25a.87.87 0 0 1 0-1.55zM2 15.05l3.15-1.66 9.25 4.86a3.3 3.3 0 0 0 3.2 0l9.25-4.86L30 15.05a.87.87 0 0 1 0 1.55l-12.4 6.5a3.3 3.3 0 0 1-3.2 0L2 16.6a.87.87 0 0 1 0-1.55zM2 21.4l3.15-1.66 9.25 4.86a3.3 3.3 0 0 0 3.2 0l9.25-4.86L30 21.4a.87.87 0 0 1 0 1.55l-12.4 6.5a3.3 3.3 0 0 1-3.2 0L2 22.95a.87.87 0 0 1 0-1.55z" />
-      </svg>
-      <span>{APP_NAME}</span>
+    <Link to="/" className="brand" onClick={onClick}>
+      <span className="sr-only">{APP_NAME}</span>
     </Link>
   )
 }

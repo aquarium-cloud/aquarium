@@ -148,6 +148,12 @@ test('Обе темы: нейтральные фоны, однотонная к�
     for (const element of ['body', '.side', '.balance', '.resource-table th:first-child', '.create-btn']) {
       await expect(page.locator(element)).toHaveCSS('background-color', gray)
     }
+    await expect(page.locator('.plot .dot')).toHaveCSS('background-color', gray)
+    await expect(page.locator('.nav-item[aria-current]')).toHaveCSS('color', gray)
+    await expect(page.locator('.brand')).toHaveCSS('color', gray)
+    for (const stop of await page.locator('.plot stop').all()) {
+      await expect(stop).toHaveCSS('stop-color', gray)
+    }
     const dots = await page
       .locator('.workspace')
       .evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
@@ -270,8 +276,13 @@ test('Боковое меню: подсветка движется между р
   }
   await expect(nav.locator('[aria-current]')).toContainText('Базы данных')
   await expect.poll(alignment).toBeLessThan(1)
+  const logo = page.getByRole('link', { name: 'LuL Host' })
+  const logoRatio = () => logo.evaluate((el: HTMLAnchorElement) => el.offsetWidth / el.offsetHeight)
+  expect(await logoRatio()).toBeGreaterThan(3)
   await button(page, 'Переключить меню').click()
   await expect(page.locator('.side-wrapper')).toHaveCSS('width', '76px')
+  await expect(logo).toBeInViewport({ ratio: 0.99 })
+  expect(await logoRatio()).toBeCloseTo(1, 1)
   expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   await button(page, 'Настройки').click()
   await expect.poll(alignment).toBeLessThan(1)
