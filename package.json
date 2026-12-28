@@ -1,0 +1,44 @@
+{
+  "name": "@lul-host/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "scripts": {
+    "dev": "bun --hot dev.ts",
+    "build": "bun check --no-script && bun scripts/build.ts",
+    "check": "bun check --no-script",
+    "start": "NODE_ENV=production bun start.ts",
+    "test": "bun test",
+    "test:e2e": "bun run contract:check && bun run build && bun --bun playwright test",
+    "browser:install": "bun --bun playwright install chromium",
+    "contract:sync": "bun scripts/contract.ts --write",
+    "contract:check": "bun scripts/contract.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@tanstack/react-table": "^9.3.8",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.4.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "bun-plugin-tailwind": "0.1.2",
+    "prettier": "^3.6.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

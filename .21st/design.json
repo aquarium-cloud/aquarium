@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "project": {
+    "name": "@lul-host/frontend",
+    "productType": null,
+    "stack": [
+      "react",
+      "shadcn",
+      "tailwind-v4"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/index.css"
+    ],
+    "components": [],
+    "assets": [
+      "src/assets"
+    ],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "light",
+    "colors": {
+      "--color-background": {
+        "value": "var(--background)",
+        "source": "src/index.css"
+      },
+      "--color-foreground": {
+        "value": "var(--foreground)",
+        "source": "src/index.css"
+      },
+      "--color-muted": {
+        "value": "var(--muted)",
+        "source": "src/index.css"
+      },
+      "--color-muted-foreground": {
+        "value": "var(--muted-foreground)",
+        "source": "src/index.css"
+      },
+      "--color-border": {
+        "value": "var(--border)",
+        "source": "src/index.css"
+      },
+      "--color-ring": {
+        "value": "var(--ring)",
+        "source": "src/index.css"
+      },
+      "--color-card": {
+        "value": "var(--card)",
+        "source": "src/index.css"
+      },
+      "--background": {
+        "value": "#fff",
+        "source": "src/index.css"
+      },
+      "--muted": {
+        "value": "#eee",
+        "source": "src/index.css"
+      },
+      "--foreground": {
+        "value": "#181818",
+        "source": "src/index.css"
+      },
+      "--secondary": {
+        "value": "#444",
+        "source": "src/index.css"
+      },
+      "--muted-foreground": {
+        "value": "#616161",
+        "source": "src/index.css"
+      },
+      "--border": {
+        "value": "#e6e6e6",
+        "source": "src/index.css"
+      },
+      "--border-strong": {
+        "value": "#d8d8d8",
+        "source": "src/index.css"
+      },
+      "--ring": {
+        "value": "var(--accent-ink)",
+        "source": "src/index.css"
+      },
+      "--accent-ink": {
+        "value": "#136852",
+        "source": "src/index.css"
+      },
+      "--accent-soft": {
+        "value": "color-mix(in srgb, var(--plot-line) 9%, transparent)",
+        "source": "src/index.css"
+      },
+      "--accent-line": {
+        "value": "color-mix(in srgb, var(--plot-line) 24%, var(--border))",
+        "source": "src/index.css"
+      },
+      "--primary-bg": {
+        "value": "#191919",
+        "source": "src/index.css"
+      },
+      "--primary-fg": {
+        "value": "#fff",
+        "source": "src/index.css"
+      },
+      "--normal-border": {
+        "value": "var(--border-strong)",
+        "source": "src/index.css"
+      }
+    },
+    "typography": {
+      "--font-sans": {
+        "value": "'Inter Variable', sans-serif",
+        "source": "src/index.css"
+      },
+      "--normal-text": {
+        "value": "var(--foreground)",
+        "source": "src/index.css"
+      }
+    },
+    "spacing": {
+      "--gutter": {
+        "value": "16px",
+        "source": "src/index.css"
+      },
+      "--nav-gutter": {
+        "value": "16px",
+        "source": "src/index.css"
+      },
+      "--results-space": {
+        "value": "calc(var(--dialog-limit) - 74px)",
+        "source": "src/index.css"
+      }
+    },
+    "radius": {
+      "--radius": {
+        "value": "16px",
+        "source": "src/index.css"
+      }
+    },
+    "shadows": {
+      "--shadow": {
+        "value": "0 16px 54px #0000001a, 0 3px 8px #00000008",
+        "source": "src/index.css"
+      }
+    },
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "Тёмная тема по умолчанию. В обеих темах у базовых серых оттенков равны каналы R, G и B. Мятный цвет акцентирует волну, график, узоры, выделение и индикаторы.",
+      "Обеспечивать контраст сумм и подписей при любом размере карточки. Учитывать системное уменьшение движения.",
+      "Давать пользователю стоимость и последствия действия до подтверждения."
+    ],
+    "avoid": [
+      "Градиенты и свечение на кнопках, пейзажи в боковом меню.",
+      "Детализированные иллюстрации, фоновые эффекты за полями ввода, анимация при касании.",
+      "Повторяющиеся пояснения и пустые графики в новом проекте."
+    ]
+  },
+  "decisions": [
+    {
+      "id": "layout",
+      "decision": "Удобная сетка услуг, компактные заголовки и контрастные кнопки. Карточки баланса и расходов стоят рядом, на телефоне — друг под другом.",
+      "source": "https://aeza.net/"
+    },
+    {
+      "id": "navigation",
+      "decision": "В боковом меню BeUI серый фон с пиксельной волной справа перемещается между разделами, подписи остаются на месте. В компактном виде узор скрывается. При уменьшении движения раздел выделяется сразу.",
+      "source": "https://beui.dev/"
+    },
+    {
+      "id": "command-search",
+      "decision": "В поиске одна рамка объединяет лупу, поле и кнопку закрытия. Разделы и ресурсы выровнены по одной сетке. При фильтрации и прокрутке поле остаётся на месте.",
+      "source": "https://21st.dev/@arihantcodes_1f7b8c4d/components/command-search"
+    },
+    {
+      "id": "controls",
+      "decision": "Основные кнопки однотонные: светлые в тёмной теме, тёмные в светлой. При наведении меняется яркость. Фокус с клавиатуры виден в обеих темах.",
+      "source": "src/index.css"
+    },
+    {
+      "id": "patterns",
+      "decision": "Точечный фон расположен в левом нижнем углу рабочей области. У каждого типа ресурса свой узор в углу плитки и в блоке «Итого». В таблице узоров нет.",
+      "source": "https://21st.dev/@ham7a311/components/dither-card"
+    },
+    {
+      "id": "expenses",
+      "decision": "Карточка «Расходы» сохраняет зерно на фоне, мятную заливку и пиксельную сетку под линией графика.",
+      "source": "https://21st.dev/@sean0205/components/c-chart-13"
+    },
+    {
+      "id": "project-mark",
+      "decision": "Узор проекта определяется его идентификатором и сохраняется при переименовании.",
+      "source": "https://21st.dev/@educalvolpz/components/agent-avatar"
+    },
+    {
+      "id": "auth",
+      "decision": "Вход, регистрация и восстановление пароля собраны в одну колонку. Над заголовком — логотип и переключатель темы, под кнопкой — переход между формами. Ссылки на демопроект здесь нет.",
+      "source": "https://21st.dev/@ln-dev7/components/register-16"
+    },
+    {
+      "id": "wave",
+      "decision": "Серебристые волны с мятными бликами и зерном на карточке баланса и вокруг форм авторизации. На телефонах фон опускается под форму.",
+      "source": "https://21st.dev/community/gradients/mint-chrome-ribbons-a88cd1bc-af76-4d3b-9bc6-ecd2b1151c85"
+    },
+    {
+      "id": "pointer",
+      "decision": "Пиксельный след появляется в свободной области волны при движении мыши. Подсветка ячеек плавно гаснет.",
+      "source": "https://21st.dev/@danielpetho/components/pixel-trail"
+    },
+    {
+      "id": "resource-icons",
+      "decision": "Пиксельные SVG-значки различают четыре типа ресурсов. У остановленных ресурсов индикаторы гаснут. В навигации сохраняются контурные иконки.",
+      "source": "src/components/PixelIcon.tsx"
+    }
+  ],
+  "evidence": [
+    {
+      "fact": "design.colorMode:light",
+      "source": "src/index.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/index.css"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:shadcn",
+      "source": "components.json"
+    },
+    {
+      "fact": "project.stack:tailwind-v4",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-12-28T01:26:13.371Z"
+}
