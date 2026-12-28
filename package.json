@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",
+    "owner": "bun src/owner.ts",
     "start": "NODE_ENV=production bun src/index.ts",
     "check": "bun check --no-script",
     "build": "bun check --no-script && bun build src/index.ts --target=bun --packages=external --outdir=dist",

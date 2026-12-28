@@ -1,6 +1,21 @@
 import { expect, test } from 'bun:test'
 import { Database } from 'bun:sqlite'
 import { catalog } from '../shared/cloud'
+import { connect } from '../src/db'
+
+test('Чистая база с приглашениями и лимитами, без биллинга и выбора региона', () => {
+  const db = connect(':memory:').$client
+  const columns = (name: string) => db.query('select name from pragma_table_info(?)').values(name).flat()
+  expect(columns('members')).toContain('limits')
+  expect(columns('invitations')).toContain('digest')
+  expect(columns('projects')).not.toContain('balance')
+  for (const column of ['paid_until', 'region', 'next_plan'])
+    expect(columns('resources')).not.toContain(column)
+  for (const column of ['amount', 'payment_key']) expect(columns('events')).not.toContain(column)
+  expect(db.query('pragma foreign_keys').values()).toEqual([[1]])
+  expect(db.query('pragma foreign_key_check').all()).toEqual([])
+  db.close()
+})
 
 test('Миграция меняет только старую среду приложений и сохраняет оплаченный период', async () => {
   using db = new Database(':memory:')
