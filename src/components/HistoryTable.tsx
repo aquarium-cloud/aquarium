@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowDown,
-  ArrowDownLeft,
   ArrowUp,
   ArrowUpDown,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -28,9 +26,8 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import { APP_SLUG } from '../../shared/brand'
-import { date, rub, type EventItem } from '../../shared/cloud'
+import { date, type EventItem } from '../../shared/cloud'
 import { useCloud } from '@/api'
-import { Summary } from './Billing'
 import { Heading } from './Shell'
 
 // 21st.dev / 7ovr Filterable Invoices Table: controlled filters, sort and pagination.
@@ -51,12 +48,11 @@ const columns: ColumnDef<typeof features, EventItem>[] = [
     filterFn: (row, _, value: string) =>
       `${row.original.title} ${row.original.description}`.toLowerCase().includes(value.toLowerCase()),
     cell: ({ row }) => {
-      const e = row.original,
-        Icon = e.amount > 0 ? ArrowDownLeft : e.amount < 0 ? ArrowUpRight : History
+      const e = row.original
       return (
         <div className="name-cell">
-          <span className={e.amount > 0 ? 'service-icon credit' : 'service-icon'}>
-            <Icon size={18} />
+          <span className="service-icon">
+            <History size={18} />
           </span>
           <div className="min-w-0">
             <strong>{e.title}</strong>
@@ -72,20 +68,6 @@ const columns: ColumnDef<typeof features, EventItem>[] = [
     sortFn: 'basic',
     header: 'Дата',
     cell: ({ row }) => date(row.original.createdAt, true),
-  },
-  {
-    accessorKey: 'amount',
-    sortFn: 'basic',
-    header: 'Сумма',
-    cell: ({ row }) =>
-      row.original.amount ? (
-        <span className={row.original.amount > 0 ? 'income' : ''}>
-          {row.original.amount > 0 ? '+' : ''}
-          {rub(row.original.amount)}
-        </span>
-      ) : (
-        '—'
-      ),
   },
 ]
 
@@ -216,39 +198,33 @@ export function HistoryTable({
 
 function exportCsv(events: EventItem[]) {
   const csv = [
-    'Дата;Операция;Описание;Сумма (₽)',
+    'Дата;Операция;Описание',
     ...events.map((e) =>
-      [date(e.createdAt, true), e.title, e.description, e.amount]
+      [date(e.createdAt, true), e.title, e.description]
         .map((value) => `"${String(value).replaceAll('"', '""')}"`)
         .join(';'),
     ),
   ].join('\r\n')
   const anchor = document.createElement('a')
   anchor.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-  anchor.download = `${APP_SLUG}-billing.csv`
+  anchor.download = `${APP_SLUG}-activity.csv`
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(anchor.href), 1000)
 }
 
-export function HistoryPage({ billing = false }: { billing?: boolean }) {
+export function HistoryPage() {
   const { events } = useCloud()
-  const transactions = useMemo(() => events.filter((e) => e.amount !== 0), [events])
   return (
     <>
-      <Heading title={billing ? 'Биллинг' : 'История событий'}>
-        {billing && transactions.length > 0 && (
-          <button className="btn outline" onClick={() => exportCsv(transactions)}>
+      <Heading title="История событий">
+        {events.length > 0 && (
+          <button className="btn outline" onClick={() => exportCsv(events)}>
             <Download size={16} />
             Скачать CSV
           </button>
         )}
       </Heading>
-      {billing && <Summary />}
-      <HistoryTable
-        key={String(billing)}
-        title={billing ? 'История операций' : 'Все события'}
-        events={billing ? transactions : events}
-      />
+      <HistoryTable title="Все события" events={events} />
     </>
   )
 }

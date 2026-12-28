@@ -22,12 +22,23 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { catalog, date, kinds, nextTariff, rub, tariff, type Kind, type Resource } from '../../shared/cloud'
+import {
+  allocated,
+  capacity,
+  catalog,
+  date,
+  excess,
+  kinds,
+  labels as limitLabels,
+  location as site,
+  type Kind,
+  type Resource,
+} from '../../shared/cloud'
 import { errorText, useCloud } from '@/api'
 import { useResourceList } from '@/lib/resource-list'
-import { Address, Choice, Dropdown, Location, Modal, ResourceName, Status, TypeIcon } from './UI'
+import { Address, Choice, Dropdown, Modal, ResourceName, Status, TypeIcon } from './UI'
 import { Heading } from './Shell'
-import { Summary, TopUp } from './Billing'
+import { Summary } from './Limits'
 import { HistoryTable } from './HistoryTable'
 import { ChoosePlanField } from './Create'
 
@@ -37,33 +48,31 @@ const labels = {
   stop: 'Остановить',
   delete: 'Удалить',
   rename: 'Переименовать',
-  changePlan: 'Сменить тариф',
+  changePlan: 'Изменить размер',
 }
 function ActionDialog({ action, r, onClose }: { action: Action; r: Resource; onClose: () => void }) {
-  const { perform, project, now } = useCloud()
+  const { perform, usage, limits } = useCloud()
   const list = useResourceList()
   const navigate = useNavigate()
   const [name, setName] = useState(r.name)
-  const [plan, setPlan] = useState(r.nextPlan ?? r.plan)
+  const [plan, setPlan] = useState(r.plan)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [topup, setTopup] = useState(false)
-  const due = r.paidUntil > now ? 0 : nextTariff(r).daily
-  const cancelling = action === 'changePlan' && r.nextPlan !== null && plan === r.plan
+  const over =
+    action === 'changePlan'
+      ? excess(allocated(usage, capacity({ kind: r.kind, plan }), capacity(r)), limits)
+      : []
   const description = {
-    start: due
-      ? `Спишем ${rub(due)} за первые сутки. Далее — раз в 24 часа.`
-      : `Оплачено до ${date(r.paidUntil, true)}. При запуске повторного списания не будет.`,
-    stop: 'Списания прекратятся до следующего запуска.',
-    delete: 'Восстановить ресурс нельзя. История операций сохранится.',
+    start: 'Ресурс запустится с текущими настройками.',
+    stop: 'Выделенные мощности останутся за ресурсом.',
+    delete: 'Ресурс освободит место в лимитах. Восстановить его нельзя.',
     rename: undefined,
-    changePlan: `Сейчас ${tariff(r).title}. Новый тариф начнёт действовать при следующем списании.`,
+    changePlan: `Сейчас размер ${capacity(r).title}. Изменения применятся сразу.`,
   }
   const title =
     action === 'changePlan'
-      ? `Тариф · ${r.name}`
+      ? `Размер · ${r.name}`
       : `${labels[action]} «${r.name}»${action === 'rename' ? '' : '?'}`
-  if (topup) return <TopUp onClose={() => setTopup(false)} minimum={due - project.balance} />
   return (
     <Modal
       title={title}
@@ -76,10 +85,7 @@ function ActionDialog({ action, r, onClose }: { action: Action; r: Resource; onC
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (action === 'start' && due > project.balance) {
-            setTopup(true)
-            return
-          }
+          if (over.length || busy) return
           setBusy(true)
           try {
             if (action === 'changePlan') await perform({ type: action, id: r.id, plan })
@@ -91,7 +97,7 @@ function ActionDialog({ action, r, onClose }: { action: Action; r: Resource; onC
                 stop: 'Ресурс остановлен',
                 delete: 'Ресурс удалён',
                 rename: 'Имя изменено',
-                changePlan: cancelling ? 'Смена тарифа отменена' : 'Смена тарифа запланирована',
+                changePlan: 'Размер изменён',
               }[action],
             )
             if (action === 'delete' && location.pathname.startsWith('/resource/'))
@@ -109,7 +115,19 @@ function ActionDialog({ action, r, onClose }: { action: Action; r: Resource; onC
             <input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         )}
-        {action === 'changePlan' && <ChoosePlanField plan={plan} onChange={setPlan} kind={r.kind} />}
+        {action === 'changePlan' && (
+          <ChoosePlanField
+            plan={plan}
+            onChange={(i) => {
+              setPlan(i)
+              setError('')
+            }}
+            kind={r.kind}
+          />
+        )}
+        {over.length > 0 && (
+          <p role="alert">Не хватает лимита: {over.map((k) => limitLabels[k]).join(', ')}.</p>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
           <button type="button" className="btn outline" disabled={busy} onClick={onClose}>
@@ -117,13 +135,9 @@ function ActionDialog({ action, r, onClose }: { action: Action; r: Resource; onC
           </button>
           <button
             className={`btn ${action === 'delete' ? 'danger' : 'primary'}`}
-            disabled={busy || !name.trim() || (action === 'changePlan' && plan === (r.nextPlan ?? r.plan))}
+            disabled={busy || !name.trim() || over.length > 0 || (action === 'changePlan' && plan === r.plan)}
           >
-            {action === 'start' && due > project.balance
-              ? 'Пополнить баланс'
-              : cancelling
-                ? 'Отменить смену тарифа'
-                : labels[action]}
+            {labels[action]}
           </button>
         </div>
       </form>
@@ -165,7 +179,7 @@ function Actions({ r, extended = false }: { r: Resource; extended?: boolean }) {
         )}
         <Menu.Item className="menu-item" onSelect={() => setAction('changePlan')}>
           <SlidersHorizontal />
-          Сменить тариф
+          Изменить размер
         </Menu.Item>
         <Menu.Item className="menu-item" onSelect={() => setAction('rename')}>
           <Pencil />
@@ -184,14 +198,6 @@ function Actions({ r, extended = false }: { r: Resource; extended?: boolean }) {
       </Dropdown>
       {action && <ActionDialog action={action} r={r} onClose={() => setAction(undefined)} />}
     </div>
-  )
-}
-
-function price(r: Resource) {
-  return (
-    <span className="price">
-      {rub(tariff(r).daily)} <span>/ сутки</span>
-    </span>
   )
 }
 
@@ -247,7 +253,7 @@ function ResourceList({ kind }: { kind?: Kind }) {
               <TypeIcon kind={k} />
               <div>
                 <h3>{catalog[k].title}</h3>
-                <p className="muted">от {rub(catalog[k].plans[0].daily)} в сутки</p>
+                <p className="muted">{k === 'storage' ? 'Файлы и копии' : catalog[k].options[0]}</p>
               </div>
               <ArrowRight size={20} />
             </Link>
@@ -305,12 +311,12 @@ function ResourceList({ kind }: { kind?: Kind }) {
                 <Actions r={r} />
               </div>
               <div className="flex justify-between gap-2 flex-wrap">
-                <Location region={r.region} />
+                <span className="muted">{r.option}</span>
                 <Status running={r.running} />
               </div>
               <div className="flex justify-between gap-2 flex-wrap">
                 <Address value={r.address} />
-                {price(r)}
+                <span className="muted">{capacity(r).spec}</span>
               </div>
             </article>
           ))}
@@ -335,9 +341,9 @@ function ResourceList({ kind }: { kind?: Kind }) {
                   </button>
                 </th>
                 <th>Статус</th>
-                <th className="region-col">Регион</th>
+                <th className="platform-col">Платформа</th>
                 <th className="address-col">Адрес</th>
-                <th className="price-col">Стоимость</th>
+                <th className="size-col">Размер</th>
                 <th>
                   <span className="sr-only">Действия</span>
                 </th>
@@ -361,13 +367,11 @@ function ResourceList({ kind }: { kind?: Kind }) {
                   <td>
                     <Status running={r.running} />
                   </td>
-                  <td className="region-col">
-                    <Location region={r.region} />
-                  </td>
+                  <td className="platform-col">{r.option}</td>
                   <td className="address-col">
                     <Address value={r.address} />
                   </td>
-                  <td className="price-col">{price(r)}</td>
+                  <td className="size-col">{capacity(r).title}</td>
                   <td>
                     <Actions r={r} />
                   </td>
@@ -477,10 +481,8 @@ export function Details() {
         </div>
         <dl className="detail-grid">
           <div>
-            <dt>Регион</dt>
-            <dd>
-              <Location region={r.region} />
-            </dd>
+            <dt>Локация</dt>
+            <dd>{site.city}</dd>
           </div>
           <div>
             <dt>Адрес</dt>
@@ -493,25 +495,18 @@ export function Details() {
             <dd>{r.option}</dd>
           </div>
           <div>
-            <dt>Тариф {tariff(r).title}</dt>
-            <dd>{tariff(r).spec}</dd>
+            <dt>Размер {capacity(r).title}</dt>
+            <dd>{capacity(r).spec}</dd>
           </div>
           <div>
-            <dt>Стоимость</dt>
-            <dd>
-              {rub(tariff(r).daily)} в сутки · {rub(tariff(r).daily * 30)} за 30 дней
-            </dd>
+            <dt>Создан</dt>
+            <dd>{date(r.createdAt, true)}</dd>
           </div>
           <div>
-            <dt>{r.running ? 'Следующее списание' : 'Оплачено до'}</dt>
-            <dd>{date(r.paidUntil, true)}</dd>
+            <dt>Режим</dt>
+            <dd>Тестовый</dd>
           </div>
         </dl>
-        {r.nextPlan !== null && (
-          <p className="mt-5 text-sm muted">
-            Со следующего списания — {nextTariff(r).title}, {rub(nextTariff(r).daily)} в сутки.
-          </p>
-        )}
       </section>
       <HistoryTable
         key={r.id}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLoaderData, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -56,8 +56,34 @@ function EmailField({ email, onChange }: { email?: string; onChange?: (value: st
   )
 }
 
-export function Auth({ register = false }: { register?: boolean }) {
+export function Register() {
+  const token = useLocation().hash.slice(1)
+  if (!/^[\w-]{43}$/.test(token))
+    return <EnterInvitation message={token ? 'Проверьте ссылку или код приглашения.' : ''} />
+  return <CheckInvitation key={token} token={token} />
+}
+
+function CheckInvitation({ token }: { token: string }) {
+  const [grant, setGrant] = useState<{ owner: boolean }>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    request<{ owner: boolean }>('invitation', { token })
+      .then(setGrant)
+      .catch((e) => setError(errorText(e)))
+  }, [token])
+  if (error) return <EnterInvitation message={error} />
+  if (!grant)
+    return (
+      <main className="center-screen" role="status">
+        Проверяем приглашение…
+      </main>
+    )
+  return <Auth token={token} owner={grant.owner} />
+}
+
+export function Auth({ token, owner }: { token?: string; owner?: boolean }) {
   const recovery = useLoaderData<typeof recoveryOptions>()
+  const register = !!token
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -67,9 +93,9 @@ export function Auth({ register = false }: { register?: boolean }) {
       title={title}
       footer={
         <p className="muted">
-          {register ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
+          {register ? 'Уже есть аккаунт?' : 'Есть приглашение?'}{' '}
           <Link className="inline-link" to={register ? '/login' : '/register'}>
-            {register ? 'Войти' : 'Зарегистрироваться'}
+            {register ? 'Войти' : 'Ввести код'}
           </Link>
         </p>
       }
@@ -88,11 +114,18 @@ export function Auth({ register = false }: { register?: boolean }) {
           setBusy(true)
           setError('')
           try {
-            await request(register ? 'auth/sign-up/email' : 'auth/sign-in/email', {
-              email: String(form.get('email')).trim(),
-              password: form.get('password'),
-              ...(register ? { name } : { rememberMe: form.has('remember') }),
-            })
+            const credentials = { email: String(form.get('email')).trim(), password: form.get('password') }
+            if (register) await request('register', { ...credentials, name, token })
+            try {
+              await request('auth/sign-in/email', {
+                ...credentials,
+                rememberMe: register || form.has('remember'),
+              })
+            } catch (e) {
+              if (!register) throw e
+              window.location.replace('/login')
+              return
+            }
             localStorage.removeItem('project')
             window.location.replace('/')
           } catch (e) {
@@ -102,10 +135,17 @@ export function Auth({ register = false }: { register?: boolean }) {
         }}
       >
         {register && (
-          <label className="field">
-            Имя
-            <input name="name" required maxLength={60} placeholder="Ваше имя" autoComplete="name" />
-          </label>
+          <>
+            <p className="muted text-sm">
+              {owner
+                ? 'Вы создаёте аккаунт владельца. Укажите свою почту для входа в панель.'
+                : 'Укажите почту, для которой создано приглашение.'}
+            </p>
+            <label className="field">
+              Имя
+              <input name="name" required maxLength={60} placeholder="Ваше имя" autoComplete="name" />
+            </label>
+          </>
         )}
         <EmailField onChange={setEmail} />
         <PasswordInput
@@ -131,6 +171,37 @@ export function Auth({ register = false }: { register?: boolean }) {
         <button className="btn primary" disabled={busy}>
           {busy ? 'Подождите…' : register ? 'Создать аккаунт' : 'Войти'}
         </button>
+      </form>
+    </AuthLayout>
+  )
+}
+
+function EnterInvitation({ message }: { message: string }) {
+  const navigate = useNavigate()
+  const [error, setError] = useState(message)
+  return (
+    <AuthLayout title="Приглашение">
+      <form
+        className="auth-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const input = String(new FormData(event.currentTarget).get('code')).trim()
+          const code = input.slice(input.lastIndexOf('#') + 1)
+          if (!/^[\w-]{43}$/.test(code)) {
+            setError('Проверьте ссылку или код приглашения.')
+            return
+          }
+          if (location.hash === `#${code}`) location.reload()
+          else navigate(`/register#${code}`, { replace: true })
+        }}
+      >
+        <p className="muted">Попросите владельца LuL Host прислать личную ссылку. Она действует семь дней.</p>
+        <label className="field">
+          Ссылка или код приглашения
+          <input name="code" required autoComplete="off" spellCheck={false} onChange={() => setError('')} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="btn primary">Продолжить</button>
       </form>
     </AuthLayout>
   )

@@ -108,7 +108,6 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const id = localStorage.getItem('project')
     async function init() {
-      if (!id && location.pathname === '/') return request<Workspace>('demo', {})
       try {
         return await request<Workspace>('workspace' + (id ? `?project=${encodeURIComponent(id)}` : ''))
       } catch (e) {
@@ -126,7 +125,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!projectId) return
-    // Reconcile overdue charges when this tab is visible.
+    // The owner can change limits while this page is open.
     const sync = () => {
       if (document.visibilityState === 'visible') refresh().catch((e) => toast.error(errorText(e)))
     }

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { invitation, owner, project } from './accounts'
 
 async function checkPage(page: Page) {
   // Measure the rendered colours after the dialog and backdrop have finished fading in.
@@ -15,8 +16,8 @@ async function checkPage(page: Page) {
   expect(issues, page.url()).toEqual([])
 }
 
-test('Доступность: обзор, поиск, выбор тарифа, пополнение и мобильный биллинг', async ({ page }) => {
-  await page.goto('/')
+test('Доступность: обзор, поиск и выбор размера', async ({ page }) => {
+  await project(page)
   await expect(page).toHaveTitle('Обзор · LuL Host')
   await expect(page.getByRole('link', { name: 'LuL Host' })).toHaveText('LuL Host')
   await checkPage(page)
@@ -24,23 +25,28 @@ test('Доступность: обзор, поиск, выбор тарифа, �
   await expect(page.getByRole('textbox', { name: 'Поиск' })).toBeFocused()
   await checkPage(page)
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Пополнить' }).click()
-  await expect(page.getByLabel('Сумма, ₽')).toBeFocused()
-  await checkPage(page)
-  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Действия: web-production' }).click()
-  await page.getByRole('menuitem', { name: 'Сменить тариф' }).click()
-  await expect(page.getByRole('radio', { name: /Pro/ })).toBeFocused()
+  await page.getByRole('menuitem', { name: 'Изменить размер' }).click()
+  await expect(page.getByRole('radio', { name: /2 vCPU/ })).toBeFocused()
   await checkPage(page)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Светлая тема' }).click()
-  await page.getByRole('button', { name: 'Биллинг' }).click()
-  await expect(page).toHaveTitle('Биллинг · LuL Host')
+  await page.getByRole('button', { name: 'История событий' }).click()
+  await expect(page).toHaveTitle('История событий · LuL Host')
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(page.getByRole('button', { name: 'Поиск', exact: true })).toBeVisible()
   await checkPage(page)
-  await page.getByRole('button', { name: 'Пополнить' }).click()
-  await expect(page.getByLabel('Сумма, ₽')).toBeFocused()
+})
+
+test('Доступность: пользователи, приглашение на узком экране', async ({ page }) => {
+  await owner(page.request)
+  await page.goto('/access')
+  await expect(page.locator('.access-list').first()).toBeVisible()
+  await checkPage(page)
+  await page.setViewportSize({ width: 320, height: 640 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByRole('button', { name: 'Пригласить' }).click()
+  await expect(page.getByLabel('Электронная почта')).toBeFocused()
   await checkPage(page)
 })
 
@@ -49,13 +55,23 @@ test('Доступность: вход и регистрация', async ({ page
   await expect(page).toHaveTitle('Вход в аккаунт · LuL Host')
   await expect(page.getByRole('link', { name: 'Открыть демопроект' })).toHaveCount(0)
   await checkPage(page)
-  await page.locator('.auth-footer').getByRole('link', { name: 'Зарегистрироваться' }).click()
+  await page.locator('.auth-footer').getByRole('link', { name: 'Ввести код' }).click()
+  await expect(page).toHaveTitle('Приглашение · LuL Host')
+  await checkPage(page)
+  await page.getByLabel('Ссылка или код приглашения').fill('z'.repeat(43))
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await expect(page.getByRole('alert')).toContainText('Ссылка не действует')
+  await expect(page.locator('[name=password]')).toHaveCount(0)
+  const code = await invitation('accessibility@example.com')
+  await page.getByLabel('Ссылка или код приглашения').fill(`/register#${code}`)
+  await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page).toHaveTitle('Создать аккаунт · LuL Host')
   await checkPage(page)
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.getByRole('link', { name: 'Открыть демопроект' })).toHaveCount(0)
   const login = page.locator('.auth-footer').getByRole('link', { name: 'Войти' })
+  await login.scrollIntoViewIfNeeded()
   await expect(login).toBeInViewport({ ratio: 1 })
   const reveal = page.getByRole('button', { name: 'Показать пароль' })
   await reveal.hover()

@@ -12,7 +12,7 @@ import { Dialog, DropdownMenu as Menu } from 'radix-ui'
 import { Check, ChevronDown, Copy, Database, Eye, EyeOff, HardDrive, Layers3, Server, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { APP_NAME } from '../../shared/brand'
-import { catalog, regions, type Region, type Resource } from '../../shared/cloud'
+import { catalog, type Resource } from '../../shared/cloud'
 import { cn } from '@/lib/utils'
 import { TypeIcon } from './PixelIcon'
 
@@ -231,9 +231,6 @@ export function Address({ value }: { value: string }) {
       {copied ? <Check size={14} /> : <Copy size={14} />}
     </button>
   )
-}
-export function Location({ region }: { region: Region }) {
-  return <span className="location">{regions[region].city}</span>
 }
 export function Status({ running }: { running: boolean }) {
   return (

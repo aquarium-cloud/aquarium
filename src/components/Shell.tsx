@@ -4,7 +4,6 @@ import { DropdownMenu as Menu, Popover } from 'radix-ui'
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpRight,
   Bell,
   Check,
   CheckCheck,
@@ -14,7 +13,6 @@ import {
   CornerDownLeft,
   History,
   LayoutGrid,
-  LogIn,
   LogOut,
   Moon,
   PanelLeft,
@@ -24,12 +22,12 @@ import {
   Settings2,
   Sun,
   UserRound,
-  Wallet,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { catalog, date, kinds, rub, type Resource } from '../../shared/cloud'
+import { catalog, date, kinds, type Resource } from '../../shared/cloud'
 import { errorText, logout, useCloud } from '@/api'
 import { useResourceList } from '@/lib/resource-list'
 import { Brand, Dropdown, kindIcons, Modal, ProjectMark, TypeIcon, usePageTitle } from './UI'
@@ -57,10 +55,11 @@ const resourcePages = kinds.map((k) => ({
   icon: kindIcons[k],
 }))
 const manage = [
-  { title: 'Биллинг', path: '/billing', icon: Wallet },
   { title: 'История событий', path: '/activity', icon: History },
   { title: 'Настройки', path: '/settings', icon: Settings2 },
 ]
+const access = { title: 'Пользователи', path: '/access', icon: Users }
+const management = (owner: boolean) => (owner ? [access, ...manage] : manage)
 const help = { title: 'Центр помощи', path: '/help', icon: CircleHelp }
 
 // A single background travels behind the labels, outside the clipped buttons.
@@ -159,7 +158,7 @@ function Sidebar() {
             count: resources.filter((r) => r.kind === kinds[i]).length,
           }))}
         />
-        <NavGroup title="Управление" pages={manage} />
+        <NavGroup title="Управление" pages={management(profile.owner)} />
         <NavGroup pages={[help]} />
       </nav>
       <div className="side-footer">
@@ -174,7 +173,7 @@ function Sidebar() {
               </span>
               <span className="profile-info">
                 <strong>{profile.name}</strong>
-                <small>{profile.demo ? 'Демо-аккаунт' : profile.email}</small>
+                <small>{profile.email}</small>
               </span>
               <ChevronsUpDown size={16} />
             </button>
@@ -184,23 +183,10 @@ function Sidebar() {
             <UserRound />
             Профиль
           </Menu.Item>
-          {profile.demo ? (
-            <>
-              <Menu.Item className="menu-item" onSelect={() => open('/login')}>
-                <LogIn />
-                Войти
-              </Menu.Item>
-              <Menu.Item className="menu-item" onSelect={() => open('/register')}>
-                <Plus />
-                Регистрация
-              </Menu.Item>
-            </>
-          ) : (
-            <Menu.Item className="menu-item danger-text" onSelect={logout}>
-              <LogOut />
-              Выйти
-            </Menu.Item>
-          )}
+          <Menu.Item className="menu-item danger-text" onSelect={logout}>
+            <LogOut />
+            Выйти
+          </Menu.Item>
         </Dropdown>
       </div>
     </AnimatedSidebar>
@@ -218,7 +204,9 @@ export function ProjectModal({ rename = false, onClose }: { rename?: boolean; on
       title={rename ? 'Переименовать проект' : 'Новый проект'}
       onClose={onClose}
       busy={busy}
-      description={rename ? undefined : 'У каждого проекта свой баланс, ресурсы и история операций.'}
+      description={
+        rename ? undefined : 'У проекта свои ресурсы и история. Лимиты общие для всех проектов аккаунта.'
+      }
     >
       <form
         className="stack"
@@ -258,7 +246,7 @@ export function ProjectModal({ rename = false, onClose }: { rename?: boolean; on
 function Notifications() {
   const { events, perform } = useCloud()
   const [open, setOpen] = useState(false)
-  const notices = events.filter((e) => e.amount >= 0)
+  const notices = events
   const unread = notices.some((e) => e.unread)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -291,12 +279,12 @@ function Notifications() {
                 {e.unread && <i />}
               </strong>
               <p>
-                {e.amount ? `+${rub(e.amount)}` : e.description} · {date(e.createdAt, true)}
+                {e.description} · {date(e.createdAt, true)}
               </p>
             </div>
           ))}
           <Link className="btn subtle w-full mt-2" onClick={() => setOpen(false)} to="/activity">
-            История событий <ArrowUpRight size={15} />
+            История событий
           </Link>
         </Popover.Content>
       </Popover.Portal>
@@ -306,7 +294,7 @@ function Notifications() {
 
 // Adapted from 21st.dev Command Search (Spectrum UI).
 function CommandSearch({ onClose }: { onClose: () => void }) {
-  const { resources } = useCloud()
+  const { resources, profile } = useCloud()
   const { isMobile } = useAnimatedSidebar()
   const [query, setQuery] = useState('')
   const [hovered, setHovered] = useState<string>()
@@ -319,7 +307,7 @@ function CommandSearch({ onClose }: { onClose: () => void }) {
       items: [
         overview,
         ...resourcePages,
-        ...manage,
+        ...management(profile.owner),
         help,
         { title: 'Создать ресурс', path: '/create', icon: Plus },
       ],
@@ -457,7 +445,7 @@ export function ThemeToggle() {
   )
 }
 function Topbar() {
-  const { profile, project, projects, selectProject } = useCloud()
+  const { project, projects, selectProject } = useCloud()
   const [adding, setAdding] = useState(false)
   const [search, setSearch] = useState(false)
   useEffect(() => {
@@ -508,14 +496,6 @@ function Topbar() {
       </button>
       <ThemeToggle />
       <Notifications />
-      {profile.demo && (
-        <>
-          <span className="divider" />
-          <Link to="/login" className="btn outline compact login-link">
-            Войти
-          </Link>
-        </>
-      )}
       {adding && <ProjectModal onClose={() => setAdding(false)} />}
       {search && <CommandSearch onClose={() => setSearch(false)} />}
     </header>

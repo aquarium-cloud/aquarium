@@ -6,9 +6,10 @@ import { CloudProvider } from './api'
 import { Shell } from './components/Shell'
 import { Details, Overview } from './components/Resources'
 import { Help, Settings } from './components/Account'
-import { Auth, ForgotPassword, ResetPassword, recoveryOptions } from './components/Auth'
+import { Auth, Register, ForgotPassword, ResetPassword, recoveryOptions } from './components/Auth'
 import { HistoryPage } from './components/HistoryTable'
 import { Create } from './components/Create'
+import { Access } from './components/Access'
 
 const recoveryRoute = {
   loader: recoveryOptions,
@@ -20,7 +21,7 @@ const recoveryRoute = {
 }
 const router = createBrowserRouter([
   { path: '/login', element: <Auth key="login" />, ...recoveryRoute },
-  { path: '/register', element: <Auth register key="register" /> },
+  { path: '/register', element: <Register /> },
   { path: '/forgot-password', element: <ForgotPassword />, ...recoveryRoute },
   { path: '/reset-password', element: <ResetPassword /> },
   {
@@ -35,7 +36,7 @@ const router = createBrowserRouter([
       { path: 'services/:kind', element: <Overview /> },
       { path: 'create', element: <Create /> },
       { path: 'resource/:id', element: <Details /> },
-      { path: 'billing', element: <HistoryPage billing /> },
+      { path: 'access', element: <Access /> },
       { path: 'activity', element: <HistoryPage /> },
       { path: 'settings', element: <Settings /> },
       { path: 'help', element: <Help /> },
